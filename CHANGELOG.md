@@ -4,6 +4,16 @@ Brand Navigation follows [Semantic Versioning](https://semver.org/). Git tags
 and matching GitHub Releases identify published versions; Discourse continues
 to discover component updates from commits on the installed remote branch.
 
+## 1.0.0-rc.6 - Unreleased
+
+- Add individual icon colors in the navigation bar and Discourse header, with
+  independent Theme, Social brand color and Custom choices for normal and
+  hover/focus states.
+- Add Appearance color pickers and direct hex entry for each icon.
+- Default new menu items to social brand colors when the icon is recognized;
+  preserve the existing appearance on upgrade and when importing older bundles.
+- Route support to official CodeWorksLabs channels and the current forum categories.
+
 ## 1.0.0-rc.5 - 2026-10-22
 
 - Submit only explicitly edited Appearance colors and reconcile successful

@@ -1,3 +1,5 @@
+import { ICON_COLOR_MODES, normalizeIconColor } from "./icon-colors.js";
+
 export const BUNDLE_FORMAT = "brand-navigation-settings";
 export const BUNDLE_VERSION = 1;
 export const MAX_BUNDLE_BYTES = 1_000_000;
@@ -52,6 +54,10 @@ const NAVIGATION_ITEM_KEYS = new Set([
   "link_mode",
   "title",
   "icon",
+  "icon_color_mode",
+  "icon_color",
+  "icon_hover_color_mode",
+  "icon_hover_color",
   "presentation",
   "header_presentation",
   "header_alignment",
@@ -68,6 +74,10 @@ const NAVIGATION_CHILD_KEYS = new Set([
   "title",
   "description",
   "icon",
+  "icon_color_mode",
+  "icon_color",
+  "icon_hover_color_mode",
+  "icon_hover_color",
   "presentation",
   "device_visibility",
   "target",
@@ -251,6 +261,7 @@ function validateNavigationItem(item, index, errors) {
   validateOptionalString(item, "title", 200, errors, path);
   validateOptionalString(item, "description", 300, errors, path);
   validateOptionalString(item, "icon", 100, errors, path);
+  validateIconColors(item, path, errors);
   validateOptionalUrl(item, "url", errors, path);
   validateOptionalEnum(item, "link_mode", LINK_MODE_VALUES, errors, path);
   validateOptionalEnum(
@@ -341,6 +352,7 @@ function validateNavigationChild(child, path, errors) {
   validateOptionalString(child, "title", 200, errors, path);
   validateOptionalString(child, "description", 300, errors, path);
   validateOptionalString(child, "icon", 100, errors, path);
+  validateIconColors(child, path, errors);
   validateOptionalEnum(
     child,
     "presentation",
@@ -357,6 +369,32 @@ function validateNavigationChild(child, path, errors) {
   );
   validateOptionalEnum(child, "target", TARGET_VALUES, errors, path);
   validateOptionalEnum(child, "visibility", VISIBILITY_VALUES, errors, path);
+}
+
+function validateIconColors(item, path, errors) {
+  for (const prefix of ["icon_color", "icon_hover_color"]) {
+    validateOptionalEnum(
+      item,
+      `${prefix}_mode`,
+      ICON_COLOR_MODES,
+      errors,
+      path
+    );
+    const value = item[prefix];
+    if (
+      value !== undefined &&
+      (typeof value !== "string" ||
+        value.length > 7 ||
+        (value !== "" && !normalizeIconColor(value)))
+    ) {
+      errors.push(`${path}.${prefix} must be blank or a six-digit hex color.`);
+    }
+    if (item[`${prefix}_mode`] === "custom" && !normalizeIconColor(value)) {
+      errors.push(
+        `${path}.${prefix} requires a six-digit hex color in Custom mode.`
+      );
+    }
+  }
 }
 
 function validateUnknownKeys(
@@ -490,7 +528,13 @@ function encodedBytes(value) {
 
 export function themeSettingValue(name, value) {
   if (name === "navigation_items" && Array.isArray(value)) {
-    return JSON.stringify(value);
+    const serialized = JSON.stringify(value);
+    if (encodedBytes(serialized) > MAX_THEME_OBJECT_SETTING_BYTES) {
+      throw new Error(
+        `navigation_items cannot exceed ${MAX_THEME_OBJECT_SETTING_BYTES.toLocaleString()} serialized bytes.`
+      );
+    }
+    return serialized;
   }
 
   if (name === "custom_font_awesome_icons" && Array.isArray(value)) {

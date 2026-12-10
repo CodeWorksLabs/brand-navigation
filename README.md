@@ -115,7 +115,7 @@ Brand Navigation is used on:
 - [RVing Community](https://www.rving.community/)
 - [R744 Community](https://www.r744.community/)
 
-Want your site listed? Post in [Brand Navigation Support](https://forum.codeworkslabs.dev/c/brand-navigation/support/7)
+Want your site listed? Post in [Brand Navigation Support](https://forum.codeworkslabs.dev/c/47)
 with the `brand-navigation` tag. Include your site's name, public URL and permission
 to list it here.
 
@@ -165,8 +165,12 @@ also informed presentation and administration exploration. See
 
 ## Support
 
+Support is provided through CodeWorksLabs’ official forum and GitHub channels.
+The Discourse Meta topic is for announcements; use the support channels below
+for questions, configuration help and troubleshooting.
+
 Ask questions, get setup help and share your configuration in
-[Brand Navigation Support](https://forum.codeworkslabs.dev/c/brand-navigation/support/7).
+[Brand Navigation Support](https://forum.codeworkslabs.dev/c/47).
 
 Use [GitHub Issues](https://github.com/CodeWorksLabs/brand-navigation/issues)
 for bug reports, feature requests and documentation corrections. Include your

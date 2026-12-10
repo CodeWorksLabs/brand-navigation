@@ -18,21 +18,21 @@ jobs:
     if: ${{ !startsWith(github.base_ref, 'd-compat/') }}
     uses: discourse/.github/.github/workflows/discourse-theme.yml@05b8c4ee75d2408ffd23a2fbfb948dd82037fc57 # v1
     with:
-      core_ref: 8a4ea10470790eba93f5dec65f3cacb0ffae1191 # v2026.7.3
+      core_ref: 78d7551ae8add99c89768afbc8b351eb34219d14 # v2026.7.7
       skip_linting: true
 
-  ci-2026-9-release:
+  ci-2026-11-release:
     if: ${{ !startsWith(github.base_ref, 'd-compat/') }}
     uses: discourse/.github/.github/workflows/discourse-theme.yml@05b8c4ee75d2408ffd23a2fbfb948dd82037fc57 # v1
     with:
-      core_ref: 343b20f97ef5f6bd70826ee0e993ba348b210fd5 # v2026.9.0
+      core_ref: d452f325649fb2daae49cdc103180b10a3bd0f14 # v2026.11.0
       skip_linting: true
 
-  ci-2026-8-release:
+  ci-2026-10-release:
     if: ${{ !startsWith(github.base_ref, 'd-compat/') }}
     uses: discourse/.github/.github/workflows/discourse-theme.yml@05b8c4ee75d2408ffd23a2fbfb948dd82037fc57 # v1
     with:
-      core_ref: 1dce604a018931ff85572ce9815f7637e843f08c # v2026.8.1
+      core_ref: 4a0be3c2fd043ce0fe43330fb0139ab723ab2781 # v2026.10.3
       skip_linting: true
 
   ci-compatibility-branch:

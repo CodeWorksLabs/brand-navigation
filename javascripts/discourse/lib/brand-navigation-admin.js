@@ -1,3 +1,4 @@
+import { preserveLegacyIconColors } from "./icon-colors.js";
 const UNIQUE_SCHEMA_NAME = "brand_navigation_item_v1";
 const UNIQUE_CHILD_SCHEMA_NAME = "brand_navigation_child_v1";
 const COMPONENT_SETTING_SIGNATURE = [
@@ -32,7 +33,17 @@ export function prepareThemeSettingsImport(theme, bundle) {
       throw new Error(`This component does not define setting ${name}.`);
     }
 
-    values[name] = themeSettingValue(name, value);
+    let importedValue = value;
+    if (name === "navigation_items" && Array.isArray(value)) {
+      if (supportsIconColors(setting)) {
+        importedValue = preserveLegacyIconColors(value);
+      } else if (value.some(hasIconColorFields)) {
+        throw new Error(
+          "Update this component before importing individual icon colors."
+        );
+      }
+    }
+    values[name] = themeSettingValue(name, importedValue);
   }
 
   return values;
@@ -86,3 +97,30 @@ export function brandNavigationEditorSchema(
   return schema;
 }
 import { themeSettingValue } from "./configuration-bundle.js";
+
+export function supportsIconColors(setting) {
+  const properties = setting?.objects_schema?.properties;
+  const childProperties = properties?.children?.schema?.properties;
+  return [properties, childProperties].every((fields) =>
+    [
+      "icon_color_mode",
+      "icon_color",
+      "icon_hover_color_mode",
+      "icon_hover_color",
+    ].every((name) => fields && Object.hasOwn(fields, name))
+  );
+}
+
+function hasIconColorFields(item) {
+  return (
+    item &&
+    typeof item === "object" &&
+    ([
+      "icon_color_mode",
+      "icon_color",
+      "icon_hover_color_mode",
+      "icon_hover_color",
+    ].some((name) => Object.hasOwn(item, name)) ||
+      (Array.isArray(item.children) && item.children.some(hasIconColorFields)))
+  );
+}

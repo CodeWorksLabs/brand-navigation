@@ -7,6 +7,7 @@ import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { scheduleOnce } from "@ember/runloop";
 import { service } from "@ember/service";
+import { htmlSafe } from "@ember/template";
 import LightDarkImg from "discourse/components/light-dark-img";
 import dIcon from "discourse/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -19,6 +20,7 @@ import {
   primarySpriteWatcher,
 } from "../lib/brand-navigation";
 import { isSafeNavigationUrl } from "../lib/configuration-bundle";
+import { iconColorStyle } from "../lib/icon-colors";
 
 export default class BrandNavigationContent extends Component {
   @service capabilities;
@@ -180,6 +182,11 @@ export default class BrandNavigationContent extends Component {
     return { url: settings.brand_logo_dark || settings.brand_logo || "" };
   }
 
+  iconStyle(item) {
+    const style = iconColorStyle(item);
+    return style ? htmlSafe(style) : undefined;
+  }
+
   linkRel(target) {
     return linkRel(target);
   }
@@ -228,12 +235,16 @@ export default class BrandNavigationContent extends Component {
                       <a
                         class="brand-navigation__parent-link"
                         href={{item.url}}
+                        style={{this.iconStyle item}}
                         target={{item.target}}
                         rel={{this.linkRel item.target}}
                         aria-label={{item.label}}
                         title={{item.title}}
                       >
-                        {{#if item.showIcon}}{{dIcon item.icon}}{{/if}}
+                        {{#if item.showIcon}}{{dIcon
+                            item.icon
+                            class="brand-navigation__item-icon"
+                          }}{{/if}}
                         {{#if item.showLabel}}<span>{{item.label}}</span>{{/if}}
                       </a>
                     {{/if}}
@@ -242,6 +253,7 @@ export default class BrandNavigationContent extends Component {
                       {{on "toggle" this.submenuToggled}}
                     >
                       <summary
+                        style={{this.iconStyle item}}
                         tabindex="0"
                         class={{if item.url "brand-navigation__submenu-toggle"}}
                         aria-label={{if
@@ -255,7 +267,10 @@ export default class BrandNavigationContent extends Component {
                         title={{item.title}}
                       >
                         {{#unless item.url}}
-                          {{#if item.showIcon}}{{dIcon item.icon}}{{/if}}
+                          {{#if item.showIcon}}{{dIcon
+                              item.icon
+                              class="brand-navigation__item-icon"
+                            }}{{/if}}
                           {{#if item.showLabel}}<span
                             >{{item.label}}</span>{{/if}}
                         {{/unless}}
@@ -273,6 +288,7 @@ export default class BrandNavigationContent extends Component {
                             {{! template-lint-disable no-nested-interactive }}
                             <a
                               href={{child.url}}
+                              style={{this.iconStyle child}}
                               target={{child.target}}
                               rel={{this.linkRel child.target}}
                               aria-label={{child.label}}
@@ -283,7 +299,10 @@ export default class BrandNavigationContent extends Component {
                               title={{child.title}}
                               {{on "click" this.submenuLinkSelected}}
                             >
-                              {{#if child.showIcon}}{{dIcon child.icon}}{{/if}}
+                              {{#if child.showIcon}}{{dIcon
+                                  child.icon
+                                  class="brand-navigation__item-icon"
+                                }}{{/if}}
                               {{#if child.showLabel}}
                                 <span class="brand-navigation__child-content">
                                   <span
@@ -307,12 +326,16 @@ export default class BrandNavigationContent extends Component {
                 {{else if item.url}}
                   <a
                     href={{item.url}}
+                    style={{this.iconStyle item}}
                     target={{item.target}}
                     rel={{this.linkRel item.target}}
                     aria-label={{item.label}}
                     title={{item.title}}
                   >
-                    {{#if item.showIcon}}{{dIcon item.icon}}{{/if}}
+                    {{#if item.showIcon}}{{dIcon
+                        item.icon
+                        class="brand-navigation__item-icon"
+                      }}{{/if}}
                     {{#if item.showLabel}}<span>{{item.label}}</span>{{/if}}
                   </a>
                 {{/if}}

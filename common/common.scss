@@ -785,3 +785,54 @@ html.mobile-view {
     $header-text-size-mobile
   );
 }
+
+.brand-navigation .brand-navigation__item-icon {
+  color: var(--brand-navigation-item-icon-color, inherit);
+}
+
+.brand-navigation
+  :is(a, summary):is(:hover, :focus-visible)
+  > .brand-navigation__item-icon {
+  color: var(--brand-navigation-item-icon-hover-color, inherit);
+}
+
+.d-header .brand-navigation-header-link > a.icon > .d-icon {
+  color: var(
+    --brand-navigation-item-icon-color,
+    var(--brand-navigation-header-icon-color)
+  );
+}
+
+.d-header
+  .brand-navigation-header-link
+  > a.icon:is(:hover, :focus-visible)
+  > .d-icon {
+  color: var(
+    --brand-navigation-item-icon-hover-color,
+    var(--brand-navigation-header-icon-hover-color)
+  );
+}
+
+.brand-navigation-icon-colors {
+  margin-block-start: 1.5rem;
+
+  &__item {
+    margin-block: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--primary-low);
+  }
+
+  &__state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.75rem;
+    margin-block: 0.75rem;
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+  }
+}

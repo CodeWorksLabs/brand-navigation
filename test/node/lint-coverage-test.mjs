@@ -6,7 +6,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const sourceRoots = ["javascripts", "scripts", "test"];
+const sourceRoots = ["javascripts", "scripts", "test", "migrations"];
 
 test("configured JavaScript lint checks every source, script and test file", async (t) => {
   const pkg = JSON.parse(

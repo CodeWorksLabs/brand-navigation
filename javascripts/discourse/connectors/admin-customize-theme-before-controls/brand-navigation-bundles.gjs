@@ -12,6 +12,7 @@ import { ajax } from "discourse/lib/ajax";
 import { not, or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
+import BrandNavigationIconColors from "../../components/brand-navigation-icon-colors";
 import {
   isBrandNavigationTheme,
   persistThemeSettings,
@@ -404,6 +405,13 @@ export default class BrandNavigationBundles extends Component {
   }
 
   @action
+  setIconColorSaving(value) {
+    if (!this.isDestroying && !this.isDestroyed) {
+      this.saving = value;
+    }
+  }
+
+  @action
   async saveAppearance() {
     if (!this.appearanceDirty || this.saving) {
       return;
@@ -492,7 +500,7 @@ export default class BrandNavigationBundles extends Component {
           .find((setting) => setting.setting === name)
           .set(
             "value",
-            name === "navigation_items" ? submittedBundle.settings[name] : value
+            name === "navigation_items" ? JSON.parse(value) : value
           );
       }
 
@@ -642,6 +650,11 @@ export default class BrandNavigationBundles extends Component {
             class="btn-default"
           />
         </div>
+        <BrandNavigationIconColors
+          @theme={{this.theme}}
+          @disabled={{this.saving}}
+          @onSavingChange={{this.setIconColorSaving}}
+        />
       </section>
 
       <section class="brand-navigation-bundles control-unit">

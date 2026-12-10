@@ -42,6 +42,31 @@ en:
       header_text: "Discourse header — link text"
       header_text_hover: "Discourse header — link text on hover/focus"
       header_hover_background: "Discourse header — link and icon background on hover/focus"
+    icon_colors:
+      title: "Individual icon colors"
+      description: "Choose normal and hover/focus colors for each icon. Theme uses the component colors. Social brand color uses a recognized brand swatch, or falls back to Theme. Check contrast in both light and dark themes."
+      item: "Item %{position}: %{label}"
+      bar: "Navigation bar"
+      header: "Discourse header"
+      normal: "Normal"
+      hover: "Hover/focus"
+      theme: "Theme"
+      brand: "Social brand color"
+      custom: "Custom"
+      source: "Color source"
+      picker: "Color picker"
+      hex: "Hex color"
+      source_for: "%{label} — color source"
+      hex_for: "%{label} — hex color"
+      picker_for: "%{label} — color picker"
+      theme_fallback: "Uses component/theme colors."
+      empty: "Add an icon to a navigation item to choose its colors here."
+      save: "Save icon colors"
+      cancel: "Discard icon-color edits"
+      saved: "Icon colors saved. Refresh the forum to load the changes."
+      save_error: "Icon colors could not be saved. Reload before retrying."
+      navigation_changed: "Navigation changed while these color edits were open. Discard the edits and choose the colors again."
+      changed_while_saving: "Navigation changed during the save. Reload to reconcile the saved navigation before making another change."
   theme_metadata:
     description: "A brand header and submenu navigation theme component for Discourse."
     settings:
@@ -88,6 +113,18 @@ en:
             icon:
               label: "Icon"
               description: "Optional Font Awesome 6 icon name."
+            icon_color_mode:
+              label: "Icon color source"
+              description: "Theme keeps component colors; Brand uses the social brand swatch when recognized; Custom uses your normal hex color."
+            icon_color:
+              label: "Custom icon color"
+              description: "Six hex digits, with or without #. Used only when Icon color source is Custom."
+            icon_hover_color_mode:
+              label: "Icon hover/focus color source"
+              description: "Choose Theme, Brand or Custom independently for hover and keyboard focus."
+            icon_hover_color:
+              label: "Custom icon hover/focus color"
+              description: "Six hex digits, with or without #. Used only when hover/focus color source is Custom."
             presentation:
               label: "Presentation"
               description: "For bar items, show the icon and label, label only, or icon only."
@@ -127,6 +164,18 @@ en:
                     description: "Optional secondary text displayed below the submenu label."
                   icon:
                     label: "Icon"
+                  icon_color_mode:
+                    label: "Icon color source"
+                    description: "Theme keeps component colors; Brand uses the social brand swatch when recognized; Custom uses your normal hex color."
+                  icon_color:
+                    label: "Custom icon color"
+                    description: "Six hex digits, with or without #. Used only when Icon color source is Custom."
+                  icon_hover_color_mode:
+                    label: "Icon hover/focus color source"
+                    description: "Choose Theme, Brand or Custom independently for hover and keyboard focus."
+                  icon_hover_color:
+                    label: "Custom icon hover/focus color"
+                    description: "Six hex digits, with or without #. Used only when hover/focus color source is Custom."
                   presentation:
                     label: "Presentation"
                   device_visibility:

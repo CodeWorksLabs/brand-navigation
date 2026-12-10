@@ -203,6 +203,28 @@ navigation_items:
         type: string
         validations:
           max_length: 100
+      icon_color_mode:
+        type: enum
+        default: brand
+        choices:
+          - theme
+          - brand
+          - custom
+      icon_color:
+        type: string
+        validations:
+          max_length: 7
+      icon_hover_color_mode:
+        type: enum
+        default: brand
+        choices:
+          - theme
+          - brand
+          - custom
+      icon_hover_color:
+        type: string
+        validations:
+          max_length: 7
       presentation:
         type: enum
         default: icon_and_label
@@ -286,6 +308,28 @@ navigation_items:
               type: string
               validations:
                 max_length: 100
+            icon_color_mode:
+              type: enum
+              default: brand
+              choices:
+                - theme
+                - brand
+                - custom
+            icon_color:
+              type: string
+              validations:
+                max_length: 7
+            icon_hover_color_mode:
+              type: enum
+              default: brand
+              choices:
+                - theme
+                - brand
+                - custom
+            icon_hover_color:
+              type: string
+              validations:
+                max_length: 7
             presentation:
               type: enum
               default: icon_and_label
