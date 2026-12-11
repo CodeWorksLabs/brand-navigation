@@ -94,15 +94,6 @@ export function brandNavigationEditorSchema(
     childSchema.name = labels.submenuItem;
   }
 
-  for (const itemSchema of [schema, childSchema]) {
-    for (const name of ["icon_color_mode", "icon_hover_color_mode"]) {
-      const field = itemSchema?.properties?.[name];
-      if (field?.type === "enum") {
-        field.required = true;
-      }
-    }
-  }
-
   return schema;
 }
 import { themeSettingValue } from "./configuration-bundle.js";

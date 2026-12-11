@@ -59,6 +59,35 @@ export default {
             }
 
             @action
+            addItem() {
+              const result = super.addItem(...arguments);
+              this.initializeNewIconColors();
+              return result;
+            }
+
+            @action
+            addChildItem() {
+              const result = super.addChildItem(...arguments);
+              this.initializeNewIconColors();
+              return result;
+            }
+
+            initializeNewIconColors() {
+              if (!isBrandNavigationObjectsEditor(this.args)) {
+                return;
+              }
+              const item = this.activeData[this.activeIndex];
+              for (const name of ["icon_color_mode", "icon_hover_color_mode"]) {
+                if (
+                  this.activeSchema.properties?.[name]?.default === "brand" &&
+                  item[name] == null
+                ) {
+                  this.inputFieldChanged({ name }, "brand");
+                }
+              }
+            }
+
+            @action
             showOrderingHelp() {
               if (this.isDestroying || this.isDestroyed) {
                 return;
