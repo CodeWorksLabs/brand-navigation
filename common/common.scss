@@ -833,6 +833,91 @@ html.mobile-view {
       display: flex;
       flex-direction: column;
       gap: 0.25rem;
+      min-width: 0;
+      max-width: 100%;
     }
+  }
+}
+
+.admin-customize-themes-show:has(.brand-navigation-admin-panel) {
+  .theme-setting {
+    input,
+    .select-kit {
+      box-sizing: border-box;
+      max-width: 100%;
+    }
+
+    &[data-setting$="_color"] input[type="text"] {
+      width: 12ch;
+    }
+
+    input[type="number"] {
+      width: 8ch;
+    }
+
+    &.enum .select-kit {
+      width: 28ch;
+      min-width: 0;
+    }
+
+    &[data-setting="brand_name"] input[type="text"] {
+      width: 40ch;
+    }
+
+    &[data-setting="brand_url"] input[type="text"] {
+      width: 60ch;
+    }
+
+    &[data-setting="custom_font_awesome_icons"] input[type="text"] {
+      flex: 0 1 32ch;
+      width: 32ch;
+    }
+  }
+}
+
+.schema-setting-editor:has(.brand-navigation-ordering-hint) {
+  .schema-field input,
+  .schema-field .select-kit {
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+
+  .schema-field[data-type="enum"] .select-kit {
+    width: 28ch;
+    min-width: 0;
+  }
+
+  .schema-field:is([data-name="label"], [data-name="title"])
+    input[type="text"] {
+    width: 42ch;
+  }
+
+  .schema-field[data-name="icon"] input[type="text"] {
+    width: 32ch;
+  }
+
+  .schema-field[data-name$="_color"] input[type="text"] {
+    width: 12ch;
+  }
+}
+
+.brand-navigation-icon-colors__state input[type="text"] {
+  box-sizing: border-box;
+  width: 12ch;
+  max-width: 100%;
+}
+
+.brand-navigation-icon-colors__state {
+  select {
+    box-sizing: border-box;
+    width: 26ch;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  input[type="color"] {
+    width: 3em;
+    height: 2.25em;
+    padding: 0.15em;
   }
 }
