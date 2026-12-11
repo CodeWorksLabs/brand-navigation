@@ -16,6 +16,7 @@ import {
   normalizeColorSetting,
   readBundleFile,
 } from "../../javascripts/discourse/lib/configuration-bundle.js";
+import migrate from "../../migrations/settings/0001-preserve-existing-icon-colors.js";
 import {
   BUNDLE_FORMAT,
   BUNDLE_VERSION,
@@ -842,6 +843,23 @@ test("preflights Discourse's object-setting byte limit before import", () => {
 
   const belowLimit = navigationItems(1_700);
   const aboveLimit = navigationItems(1_750);
+
+  for (const value of [belowLimit, JSON.stringify(belowLimit)]) {
+    const settings = new Map([["navigation_items", value]]);
+    assert.equal(migrate(settings), settings);
+    const migrated = settings.get("navigation_items");
+    const items =
+      typeof migrated === "string" ? JSON.parse(migrated) : migrated;
+    const serialized = themeSettingValue("navigation_items", items);
+    assert.ok(
+      serialized === JSON.stringify(belowLimit),
+      "Native upgrade must preserve the accepted near-limit navigation"
+    );
+    assert.ok(
+      JSON.stringify(migrated) === JSON.stringify(value),
+      "Native upgrade must preserve the original setting representation"
+    );
+  }
 
   assert.ok(
     new TextEncoder().encode(JSON.stringify(belowLimit)).length <=

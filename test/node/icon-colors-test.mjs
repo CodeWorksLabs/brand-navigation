@@ -110,28 +110,32 @@ test("legacy preservation keeps appearance, order and explicit choices without m
 
 test("native upgrade migration preserves legacy array and JSON settings", () => {
   for (const encode of [(value) => value, JSON.stringify]) {
-    const settings = new Map([
-      [
-        "navigation_items",
-        encode([
-          { label: "Bluesky", url: "https://bsky.app", icon: "fab-bluesky" },
-        ]),
-      ],
-      ["brand_name", "Existing"],
-    ]);
-    assert.equal(migrate(settings), settings);
-    assert.deepEqual(settings.get("navigation_items"), [
+    const navigation = [
       {
         label: "Bluesky",
         url: "https://bsky.app",
         icon: "fab-bluesky",
-        icon_color_mode: "theme",
-        icon_hover_color_mode: "theme",
+        children: [{ label: "Child", url: "/", icon: "fab-github" }],
       },
+      {
+        label: "Custom",
+        url: "/latest",
+        icon_color_mode: "brand",
+        icon_hover_color_mode: "custom",
+        icon_hover_color: "#ABCDEF",
+      },
+    ];
+    const settings = new Map([
+      ["navigation_items", encode(navigation)],
+      ["brand_name", "Existing"],
     ]);
-    assert.equal(settings.get("brand_name"), "Existing");
+    const before = JSON.stringify([...settings]);
+    assert.equal(migrate(settings), settings);
+    assert.equal(JSON.stringify([...settings]), before);
+    assert.equal(iconColorStyle(navigation[0]), undefined);
+    assert.equal(iconColorStyle(navigation[0].children[0]), undefined);
     migrate(settings);
-    assert.equal(settings.get("navigation_items")[0].icon_color_mode, "theme");
+    assert.equal(JSON.stringify([...settings]), before);
   }
 });
 
