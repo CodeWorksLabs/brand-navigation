@@ -28,9 +28,17 @@ RSpec.describe "Brand Navigation" do
     theme.save!
   end
 
+  def with_system_browser_page(&block)
+    if page.driver.respond_to?(:with_browser_page)
+      page.driver.with_browser_page(&block)
+    else
+      page.driver.with_playwright_page(&block)
+    end
+  end
+
   def save_native_appearance_color(name, value)
     selector = "section.theme.settings .setting[data-setting='#{name}']"
-    find(selector).find("input.input-setting-string").set(value)
+    find(selector).find("input[type='text'], input:not([type])").set(value)
     find(selector).find(".setting-controls__ok").click
     expect(page).not_to have_css("#{selector} .setting-controls__ok")
     expect(theme.reload.settings.fetch(name).value).to eq(value)
@@ -93,12 +101,11 @@ RSpec.describe "Brand Navigation" do
 
   def expect_appearance_checkbox_names
     expect(page).to have_css(".brand-navigation-admin-panel input[type='checkbox'][data-setting]", count: 11)
-    page.driver.with_playwright_page do |browser_page|
-      appearance_color_labels.each_value do |label|
-        expect(
-          browser_page.get_by_role("checkbox", name: "Use a custom color for #{label}", exact: true).count,
-        ).to eq(1)
-      end
+    appearance_color_labels.each do |name, label|
+      expect(page).to have_css(
+        ".brand-navigation-admin-panel input[type='checkbox'][data-setting='#{name}'][aria-label='Use a custom color for #{label}']",
+        count: 1,
+      )
     end
   end
 
@@ -114,7 +121,7 @@ RSpec.describe "Brand Navigation" do
     JS
     reached = false
     maximum_tabs.times do
-      page.driver.with_playwright_page { |browser_page| browser_page.keyboard.press("Tab") }
+      with_system_browser_page { |browser_page| browser_page.keyboard.press("Tab") }
       reached = page.evaluate_script("document.activeElement?.matches(arguments[0]) === true", selector)
       break if reached
     end
@@ -556,7 +563,7 @@ RSpec.describe "Brand Navigation" do
 
         find("#brand-navigation-menu").click
         expect(page).to have_css(".brand-navigation--menu")
-        page.driver.with_playwright_page { |p| p.keyboard.press("Escape") }
+        with_system_browser_page { |p| p.keyboard.press("Escape") }
         expect(page).not_to have_css(".brand-navigation--menu")
         expect(page.evaluate_script("document.activeElement.id")).to eq("brand-navigation-menu")
         # Exercise Core's real jump-to-top action; do not restore with injected
@@ -804,7 +811,7 @@ RSpec.describe "Brand Navigation" do
     end
 
     def appearance_keyboard_focus(node)
-      page.driver.with_playwright_page { |p| p.mouse.move(1, 850) }
+      with_system_browser_page { |p| p.mouse.move(1, 850) }
       # Bound traversal by the page's controls, including a wrap to its start.
       maximum_tabs = page.evaluate_script(<<~JS)
         document.querySelectorAll(
@@ -814,7 +821,7 @@ RSpec.describe "Brand Navigation" do
       JS
       reached = false
       maximum_tabs.times do
-        page.driver.with_playwright_page { |p| p.keyboard.press("Tab") }
+        with_system_browser_page { |p| p.keyboard.press("Tab") }
         reached = page.evaluate_script("document.activeElement === arguments[0]", node)
         break if reached
       end
@@ -852,7 +859,7 @@ RSpec.describe "Brand Navigation" do
 
       resize_window(width: width, height: 900) do
         visit("/")
-        page.driver.with_playwright_page { |p| p.mouse.move(1, 850) }
+        with_system_browser_page { |p| p.mouse.move(1, 850) }
         native_before = appearance_native_styles
         baseline_icons = all(".brand-navigation-header-link > a > .d-icon", count: 2).map do |icon|
           appearance_style(icon, "fontSize")
@@ -893,7 +900,7 @@ RSpec.describe "Brand Navigation" do
           colors.each { |key, value| theme.update_setting(key, custom ? value : "") }
           theme.save!
           visit("/")
-          page.driver.with_playwright_page { |p| p.mouse.move(1, 850) }
+          with_system_browser_page { |p| p.mouse.move(1, 850) }
           expect(appearance_native_styles).to eq(native_before)
 
           icons = all(".brand-navigation-header-link > a > .d-icon", count: 2)
@@ -917,7 +924,7 @@ RSpec.describe "Brand Navigation" do
             hover_text = custom ? "rgb(255, 255, 255)" : appearance_palette(link, "var(--header_primary)")
             hover_background = custom ? "rgb(0, 33, 71)" : baseline_backgrounds.fetch(index)
             focus_background = custom ? "rgb(0, 33, 71)" : baseline_focus_backgrounds.fetch(index)
-            page.driver.with_playwright_page { |p| p.mouse.move(1, 850) }
+            with_system_browser_page { |p| p.mouse.move(1, 850) }
             expect(appearance_style(icon, "color")).to eq(normal_icon)
             expect(appearance_style(text, "color")).to eq(normal_text) if text
             link.hover
@@ -963,7 +970,7 @@ RSpec.describe "Brand Navigation" do
           child = find(".brand-navigation__submenu > ul a", text: "Categories")
           pieces = [child.find(".d-icon"), child.find(".brand-navigation__child-label"),
                     child.find(".brand-navigation__child-description")]
-          page.driver.with_playwright_page { |p| p.mouse.move(1, 850) }
+          with_system_browser_page { |p| p.mouse.move(1, 850) }
           expect(pieces.map { |node| appearance_style(node, "color") }).to all(eq("rgb(0, 33, 71)"))
           expect(appearance_style(child.find(".brand-navigation__child-description"), "opacity")).to eq("0.78")
           expected = foreground.empty? ? "rgb(0, 33, 71)" : "rgb(255, 255, 255)"
@@ -1065,7 +1072,7 @@ RSpec.describe "Brand Navigation" do
 
     # Keep the same page and Appearance instance throughout both editors' saves.
     native_row = find("section.theme.settings .setting[data-setting='bar_background_color']")
-    native_row.find("input.input-setting-string").set("#123456")
+    native_row.find("input[type='text'], input:not([type])").set("#123456")
     native_row.find(".setting-controls__ok").click
     expect(native_row).not_to have_css(".setting-controls__ok")
     expect(theme.reload.settings.fetch(:bar_background_color).value).to eq("#123456")
@@ -1206,7 +1213,7 @@ RSpec.describe "Brand Navigation" do
     # Core's existing system specs use this routing/ensure-unroute mechanism.
     # No request reaches Core during this rejection, so this case makes no
     # assertion that a real partially processed bulk update is atomic.
-    page.driver.with_playwright_page do |browser_page|
+    with_system_browser_page do |browser_page|
       browser_page.route(pattern, handler)
       begin
         click_button("Save colors")
@@ -1244,7 +1251,7 @@ RSpec.describe "Brand Navigation" do
 
     appearance_color_labels.each_key.with_index do |name, index|
       tab_to_appearance_checkbox(name)
-      page.driver.with_playwright_page { |browser_page| browser_page.keyboard.press("Space") }
+      with_system_browser_page { |browser_page| browser_page.keyboard.press("Space") }
       expect(page).to have_css("input[type='checkbox'][data-setting='#{name}']:checked")
       expect(page).to have_css("input[type='color'][data-setting='#{name}']:enabled")
       expected[name] = format("#%06d", 123450 + index)
@@ -1260,7 +1267,7 @@ RSpec.describe "Brand Navigation" do
     appearance_color_labels.each_key.with_index do |name, index|
       next if index.odd?
       tab_to_appearance_checkbox(name)
-      page.driver.with_playwright_page { |browser_page| browser_page.keyboard.press("Space") }
+      with_system_browser_page { |browser_page| browser_page.keyboard.press("Space") }
       expect(page).to have_css("input[type='checkbox'][data-setting='#{name}']:not(:checked)")
       expect(page).to have_css("input[type='color'][data-setting='#{name}']:disabled")
       expected[name] = ""

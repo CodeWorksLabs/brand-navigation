@@ -18,13 +18,7 @@ import { snapshotPlainData } from "../../discourse/lib/brand-navigation-admin";
 import { validateNavigationItems } from "../../discourse/lib/configuration-bundle";
 
 function setting(name, value = "") {
-  return {
-    setting: name,
-    value,
-    set(property, nextValue) {
-      this[property] = nextValue;
-    },
-  };
+  return EmberObject.create({ setting: name, value });
 }
 
 const ADDITIONAL_COLORS = [
@@ -324,6 +318,71 @@ module(
       assert.deepEqual(initialValue, originalValue);
       assert.deepEqual(schema, originalSchema);
       assert.dom(".schema-setting-editor__errors").doesNotExist();
+    });
+
+    test("native editor defaults new parent and child icon colors to Brand without changing legacy choices", async function (assert) {
+      const schema = navigationEditorSchema();
+      for (const properties of [
+        schema.properties,
+        schema.properties.children.schema.properties,
+      ]) {
+        for (const name of ["icon_color_mode", "icon_hover_color_mode"]) {
+          properties[name] = {
+            type: "enum",
+            default: "brand",
+            choices: ["theme", "brand", "custom"],
+          };
+        }
+      }
+      const initialValue = [
+        {
+          label: "Legacy",
+          url: "/",
+          icon_color_mode: "theme",
+          icon_hover_color_mode: "theme",
+          children: [],
+        },
+      ];
+      let submitted;
+      await nativeObjectsEditor(
+        this.owner,
+        undefined,
+        async (_id, value) => {
+          submitted = value;
+          return { navigation_items: value };
+        },
+        { schema, initialValue, nativeClass: true }
+      );
+      await click(".schema-setting-editor__tree-add-button.--root");
+      assert
+        .dom('.schema-field[data-name="icon_color_mode"]')
+        .includesText("brand");
+      assert
+        .dom('.schema-field[data-name="icon_hover_color_mode"]')
+        .includesText("brand");
+      await fillIn('.schema-field[data-name="label"] input', "New social");
+      await fillIn('.schema-field[data-name="url"] input', "/latest");
+      await click(
+        '.schema-setting-editor__tree-add-button.--child[data-test-parent-index="1"]'
+      );
+      assert
+        .dom('.schema-field[data-name="icon_color_mode"]')
+        .includesText("brand");
+      assert
+        .dom('.schema-field[data-name="icon_hover_color_mode"]')
+        .includesText("brand");
+      await fillIn('.schema-field[data-name="label"] input', "Child");
+      await fillIn('.schema-field[data-name="url"] input', "/faq");
+      await click(".schema-setting-editor__footer .btn-primary");
+      assert.deepEqual(
+        submitted[0],
+        initialValue[0],
+        "legacy Theme choices stay intact"
+      );
+      for (const item of [submitted[1], submitted[1].children[0]]) {
+        assert.strictEqual(item.icon_color_mode, "brand");
+        assert.strictEqual(item.icon_hover_color_mode, "brand");
+      }
     });
 
     test("native ordering arrows keep their draft and save behavior with ordering help", async function (assert) {
