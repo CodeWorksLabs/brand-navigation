@@ -855,6 +855,36 @@ test("preflights Discourse's object-setting byte limit before import", () => {
     }),
     []
   );
+  const colorFields = Object.fromEntries(
+    [
+      "icon_color_mode",
+      "icon_color",
+      "icon_hover_color_mode",
+      "icon_hover_color",
+    ].map((name) => [name, {}])
+  );
+  const theme = {
+    settings: [
+      {
+        setting: "navigation_items",
+        objects_schema: {
+          properties: {
+            ...colorFields,
+            children: { schema: { properties: colorFields } },
+          },
+        },
+      },
+    ],
+  };
+  const imported = prepareThemeSettingsImport(
+    theme,
+    createBundle({ navigation_items: belowLimit })
+  );
+  assert.deepEqual(JSON.parse(imported.navigation_items), belowLimit);
+  assert.ok(
+    new TextEncoder().encode(imported.navigation_items).length <=
+      MAX_THEME_OBJECT_SETTING_BYTES
+  );
   assert.ok(
     new TextEncoder().encode(JSON.stringify(aboveLimit)).length >
       MAX_THEME_OBJECT_SETTING_BYTES
@@ -866,6 +896,13 @@ test("preflights Discourse's object-setting byte limit before import", () => {
       settings: { navigation_items: aboveLimit },
     }),
     ["navigation_items cannot exceed 524,288 serialized bytes."]
+  );
+  assert.throws(
+    () =>
+      prepareThemeSettingsImport(theme, {
+        settings: { navigation_items: aboveLimit },
+      }),
+    /navigation_items cannot exceed 524,288 serialized bytes/i
   );
 });
 

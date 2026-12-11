@@ -12,6 +12,8 @@ to discover component updates from commits on the installed remote branch.
 - Add Appearance color pickers and direct hex entry for each icon.
 - Default new menu items to social brand colors when the icon is recognized;
   preserve the existing appearance on upgrade and when importing older bundles.
+- Keep omitted Theme modes out of legacy bundle imports so valid navigation
+  near Discourse's size limit remains importable.
 - Route support to official CodeWorksLabs channels and the current forum categories.
 
 ## 1.0.0-rc.5 - 2026-10-22

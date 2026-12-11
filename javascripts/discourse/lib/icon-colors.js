@@ -72,10 +72,10 @@ export function preserveLegacyIconColors(items) {
     if (!item || typeof item !== "object" || Array.isArray(item)) {
       return item;
     }
+    // Omitted modes already inherit Theme colors. Keep them omitted so legacy
+    // imports and unrelated color edits do not grow near-limit settings.
     return {
       ...item,
-      icon_color_mode: item.icon_color_mode ?? "theme",
-      icon_hover_color_mode: item.icon_hover_color_mode ?? "theme",
       ...(Array.isArray(item.children)
         ? { children: preserveLegacyIconColors(item.children) }
         : {}),

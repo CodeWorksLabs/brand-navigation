@@ -98,10 +98,11 @@ test("legacy preservation keeps appearance, order and explicit choices without m
     updated.map((item) => item.label),
     ["Parent", "Modern"]
   );
-  assert.equal(updated[0].icon_color_mode, "theme");
-  assert.equal(updated[0].icon_hover_color_mode, "theme");
-  assert.equal(updated[0].children[0].icon_color_mode, "theme");
-  assert.equal(updated[0].children[0].icon_hover_color_mode, "theme");
+  assert.deepEqual(updated, original);
+  assert.notEqual(updated[0], original[0]);
+  assert.notEqual(updated[0].children[0], original[0].children[0]);
+  assert.equal(iconColorStyle(updated[0]), undefined);
+  assert.equal(iconColorStyle(updated[0].children[0]), undefined);
   assert.equal(updated[1].icon_color_mode, "brand");
   assert.equal(updated[1].icon_hover_color_mode, "custom");
   assert.equal(updated[1].icon_hover_color, "#ABCDEF");
@@ -159,14 +160,7 @@ test("old imported navigation inherits colors while new bundle choices round-tri
         createBundle({ navigation_items: legacy })
       ).navigation_items
     ),
-    [
-      {
-        label: "Legacy",
-        url: "/",
-        icon_color_mode: "theme",
-        icon_hover_color_mode: "theme",
-      },
-    ]
+    legacy
   );
   assert.deepEqual(legacy, [{ label: "Legacy", url: "/" }]);
   const item = {
