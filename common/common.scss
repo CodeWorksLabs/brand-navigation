@@ -856,7 +856,7 @@ html.mobile-view {
     }
 
     &.enum .select-kit {
-      width: 28ch;
+      width: 28ch !important;
       min-width: 0;
     }
 
@@ -876,6 +876,10 @@ html.mobile-view {
 }
 
 .schema-setting-editor:has(.brand-navigation-ordering-hint) {
+  .schema-setting-editor__fields {
+    min-width: 0;
+  }
+
   .schema-field input,
   .schema-field .select-kit {
     box-sizing: border-box;
