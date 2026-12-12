@@ -2,7 +2,6 @@
 
 import { action } from "@ember/object";
 import { scheduleOnce } from "@ember/runloop";
-import { popupAjaxError } from "discourse/lib/ajax-error";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { i18n } from "discourse-i18n";
 import {
@@ -175,6 +174,28 @@ export default {
             }
 
             @action
+            showSaveError() {
+              if (this.isDestroying || this.isDestroyed) {
+                return;
+              }
+              const editors = document.querySelectorAll(
+                ".schema-setting-editor"
+              );
+              if (editors.length !== 1) {
+                return;
+              }
+              const message = editors[0].querySelector(
+                ".schema-setting-editor__errors .alert"
+              );
+              if (message) {
+                message.setAttribute("role", "alert");
+                message.setAttribute("tabindex", "-1");
+                message.focus({ preventScroll: true });
+                message.scrollIntoView({ block: "center" });
+              }
+            }
+
+            @action
             async saveChanges() {
               if (!isBrandNavigationObjectsEditor(this.args)) {
                 return super.saveChanges(...arguments);
@@ -204,14 +225,14 @@ export default {
                   );
                 }
               } catch (error) {
-                if (error.jqXHR?.responseJSON?.errors) {
-                  [this.validationErrorMessage] =
-                    error.jqXHR.responseJSON.errors;
-                } else {
-                  popupAjaxError(error);
-                }
+                this.validationErrorMessage =
+                  error.jqXHR?.responseJSON?.errors?.[0] ||
+                  i18n(themePrefix("brand_navigation.editor.save_error"));
               } finally {
                 this.saveButtonDisabled = false;
+                if (this.validationErrorMessage) {
+                  scheduleOnce("afterRender", this, this.showSaveError);
+                }
               }
             }
           },
