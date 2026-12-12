@@ -561,8 +561,38 @@ module(
         editor.saveButtonDisabled,
         "save is restored after rejection"
       );
+      await settled();
+      assert
+        .dom(".schema-setting-editor__errors .alert")
+        .isFocused()
+        .hasAttribute("role", "alert")
+        .hasAttribute("tabindex", "-1");
       await clearRender();
     });
+
+    for (const failure of [
+      { jqXHR: { responseJSON: { errors: ["Server rejected navigation"] } } },
+      new Error("Connection failed"),
+    ]) {
+      test(`native editor focuses the save error for ${failure.message || "server validation"}`, async function (assert) {
+        const { editor } = await nativeObjectsEditor(
+          this.owner,
+          [{ label: "Products", url: "/products" }],
+          async () => {
+            throw failure;
+          }
+        );
+        await editor.saveChanges();
+        await settled();
+        assert.true(Boolean(editor.validationErrorMessage));
+        assert.false(editor.saveButtonDisabled);
+        assert
+          .dom(".schema-setting-editor__errors .alert")
+          .isFocused()
+          .hasAttribute("role", "alert");
+        await clearRender();
+      });
+    }
 
     test("only the latest file or pasted bundle can replace pending import state", async function (assert) {
       const theme = adminTheme();

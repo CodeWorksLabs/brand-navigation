@@ -8,8 +8,10 @@ import {
   createBundle,
   serializeBundle,
   validateBundle,
+  validateNavigationItems,
 } from "../../javascripts/discourse/lib/configuration-bundle.js";
 import {
+  iconColorModeInputValue,
   iconColorStyle,
   normalizeIconColor,
   preserveLegacyIconColors,
@@ -17,6 +19,33 @@ import {
   socialIconColor,
 } from "../../javascripts/discourse/lib/icon-colors.js";
 import migrate from "../../migrations/settings/0001-preserve-existing-icon-colors.js";
+
+test("cleared native icon color sources save as Theme even without an icon", () => {
+  for (const name of ["icon_color_mode", "icon_hover_color_mode"]) {
+    for (const cleared of ["", null, undefined]) {
+      const item = {
+        label: "Products",
+        url: "/products",
+        presentation: "label_only",
+        [name]: iconColorModeInputValue(name, cleared),
+      };
+      assert.equal(item[name], "theme");
+      assert.deepEqual(validateNavigationItems([item]), []);
+      assert.equal(iconColorStyle(item), undefined);
+    }
+    for (const explicit of ["theme", "brand", "custom", "invalid"]) {
+      assert.equal(iconColorModeInputValue(name, explicit), explicit);
+    }
+    assert.ok(
+      validateNavigationItems([
+        { label: "Products", url: "/products", [name]: "invalid" },
+      ]).length
+    );
+  }
+  assert.equal(iconColorModeInputValue("icon_color", ""), "");
+  assert.equal(iconColorModeInputValue("label", null), null);
+  assert.equal(iconColorModeInputValue("link_mode", ""), "");
+});
 
 test("known social icons resolve their brand swatch and aliases", () => {
   assert.equal(socialIconColor("fab-bluesky"), "#1185FE");

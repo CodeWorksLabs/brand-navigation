@@ -1,5 +1,15 @@
 export const ICON_COLOR_MODES = new Set(["theme", "brand", "custom"]);
 
+export function iconColorModeInputValue(name, value) {
+  if (
+    (name === "icon_color_mode" || name === "icon_hover_color_mode") &&
+    (value == null || value === "")
+  ) {
+    return "theme";
+  }
+  return value;
+}
+
 export const SOCIAL_ICON_COLORS = Object.freeze({
   bluesky: "#1185FE",
   discord: "#5865F2",
