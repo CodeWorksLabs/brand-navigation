@@ -2,8 +2,11 @@ import { module, test } from "qunit";
 import {
   arrangeNavigationItems,
   hasSpriteSymbol,
-  isUsableIcon,
+  headerAlignment,
+  headerItemsForAlignment,
+  headerLinkPresentation,
   isPrimarySpriteReady,
+  isUsableIcon,
   isVisibleOnDevice,
   isVisibleToUser,
   linkRel,
@@ -11,8 +14,10 @@ import {
   PrimarySpriteWatcher,
   shouldRenderHeaderIcon,
 } from "../../../discourse/lib/brand-navigation";
-import { isBrandNavigationObjectsEditor } from "../../../discourse/lib/brand-navigation-admin";
-import { isBrandNavigationTheme } from "../../../discourse/lib/brand-navigation-admin";
+import {
+  isBrandNavigationObjectsEditor,
+  isBrandNavigationTheme,
+} from "../../../discourse/lib/brand-navigation-admin";
 import { isSafeNavigationUrl } from "../../../discourse/lib/configuration-bundle";
 
 module("Unit | Lib | brand-navigation", function () {
@@ -44,11 +49,34 @@ module("Unit | Lib | brand-navigation", function () {
     assert.strictEqual(linkTarget("unexpected"), "_self");
   });
 
+  test("header alignment defaults to the existing right side and preserves per-side order", function (assert) {
+    assert.strictEqual(headerAlignment({}), "right");
+    assert.strictEqual(headerAlignment({ header_alignment: "" }), "right");
+    assert.strictEqual(headerAlignment({ header_alignment: "left" }), "left");
+    assert.strictEqual(headerAlignment({ section: "left" }), "right");
+    const items = [
+      { label: "Bar", url: "/bar", header_alignment: "left" },
+      { label: "Legacy", surface: "site_header" },
+      { label: "Left 1", surface: "site_header", header_alignment: "left" },
+      { label: "Right", surface: "site_header", header_alignment: "right" },
+      { label: "Left 2", surface: "site_header", header_alignment: "left" },
+    ];
+    assert.deepEqual(
+      headerItemsForAlignment(items, "left").map((item) => item.label),
+      ["Left 1", "Left 2"]
+    );
+    assert.deepEqual(
+      headerItemsForAlignment(items, "right").map((item) => item.label),
+      ["Legacy", "Right"]
+    );
+  });
+
   test("navigation URLs fail closed", function (assert) {
     assert.true(isSafeNavigationUrl("/latest"));
     assert.true(isSafeNavigationUrl("https://example.com/path"));
     assert.false(isSafeNavigationUrl("//example.com/path"));
     assert.false(isSafeNavigationUrl("http://example.com/path"));
+    // eslint-disable-next-line no-script-url -- deliberate unsafe-URL rejection fixture
     assert.false(isSafeNavigationUrl("javascript:alert(1)"));
   });
 
@@ -181,7 +209,10 @@ module("Unit | Lib | brand-navigation", function () {
 
     const unsubscribe = watcher.subscribe(() => notifications++);
     assert.strictEqual(watcher.callbacks.size, 1);
-    assert.ok(watcher.observer, "one shared observer services subscribers");
+    assert.true(
+      Boolean(watcher.observer),
+      "one shared observer services subscribers"
+    );
 
     unsubscribe();
 
@@ -324,6 +355,91 @@ module("Unit | Lib | brand-navigation", function () {
     );
   });
 
+  test("site-header presentation defaults to legacy icons and supports text without a sprite", function (assert) {
+    const item = {
+      label: "Versions & Status",
+      url: "/status",
+      icon: "user",
+      presentation: "icon_and_label",
+    };
+    assert.deepEqual(
+      headerLinkPresentation(item, () => true),
+      { showLabel: false, showIcon: true }
+    );
+    assert.deepEqual(
+      headerLinkPresentation(item, () => false),
+      { showLabel: false, showIcon: false }
+    );
+    assert.deepEqual(
+      headerLinkPresentation(
+        { ...item, header_presentation: "label_only" },
+        () => true
+      ),
+      { showLabel: true, showIcon: false }
+    );
+    assert.deepEqual(
+      headerLinkPresentation(
+        { ...item, header_presentation: "icon_and_label" },
+        () => false
+      ),
+      { showLabel: true, showIcon: false }
+    );
+    assert.deepEqual(
+      headerLinkPresentation(
+        { ...item, header_presentation: "icon_and_label" },
+        () => true
+      ),
+      { showLabel: true, showIcon: true }
+    );
+    assert.deepEqual(
+      headerLinkPresentation(
+        { ...item, header_presentation: "unknown" },
+        () => true
+      ),
+      { showLabel: false, showIcon: false }
+    );
+  });
+
+  test("text header links retain the safe-link, audience, device, mobile, and embed boundaries", function (assert) {
+    const item = {
+      label: "Versions & Status",
+      url: "/status",
+      header_presentation: "label_only",
+    };
+    const base = {
+      item,
+      embedMode: false,
+      mobileView: false,
+      mobileMode: "menu",
+      currentUser: null,
+      mobileDevice: false,
+      iconExists: () => false,
+    };
+    assert.true(shouldRenderHeaderIcon(base), "text needs no icon or sprite");
+    for (const overrides of [
+      { embedMode: true },
+      { mobileView: true, mobileMode: "hidden" },
+      // eslint-disable-next-line no-script-url -- deliberate unsafe-URL rejection fixture
+      { item: { ...item, url: "javascript:alert(1)" } },
+      { item: { ...item, label: " " } },
+      { item: { ...item, link_mode: "group" } },
+      { item: { ...item, children: [{ label: "Child", url: "/faq" }] } },
+      { item: { ...item, visibility: "authenticated" } },
+      { item: { ...item, visibility: "anonymous" }, currentUser: { id: 1 } },
+      { item: { ...item, device_visibility: "mobile" } },
+      { item: { ...item, device_visibility: "desktop" }, mobileDevice: true },
+    ]) {
+      assert.false(
+        shouldRenderHeaderIcon({ ...base, ...overrides }),
+        JSON.stringify(overrides)
+      );
+    }
+    assert.true(
+      shouldRenderHeaderIcon({ ...base, mobileView: true, mobileDevice: true }),
+      "menu mode can retain mobile text links"
+    );
+  });
+
   test("unavailable submenu icons fall back to child labels", function (assert) {
     const [item] = arrangeNavigationItems(
       [
@@ -400,6 +516,7 @@ module("Unit | Lib | brand-navigation", function () {
   test("inert and unsafe navigation rows are removed", function (assert) {
     const items = arrangeNavigationItems([
       { label: "Inert" },
+      // eslint-disable-next-line no-script-url -- deliberate unsafe-URL rejection fixture
       { label: "Unsafe", url: "javascript:alert(1)" },
       { label: "Safe", url: "/safe" },
     ]);

@@ -1,14 +1,16 @@
+/* global settings, themePrefix */
+
 import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
 import { registerDestructor } from "@ember/destroyable";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { scheduleOnce } from "@ember/runloop";
 import { service } from "@ember/service";
-import { tracked } from "@glimmer/tracking";
+import { htmlSafe } from "@ember/template";
 import LightDarkImg from "discourse/components/light-dark-img";
 import dIcon from "discourse/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import { isSafeNavigationUrl } from "../lib/configuration-bundle";
 import {
   arrangeNavigationItems,
   isVisibleOnDevice,
@@ -17,6 +19,8 @@ import {
   linkTarget,
   primarySpriteWatcher,
 } from "../lib/brand-navigation";
+import { isSafeNavigationUrl } from "../lib/configuration-bundle";
+import { iconColorStyle } from "../lib/icon-colors";
 
 export default class BrandNavigationContent extends Component {
   @service capabilities;
@@ -75,31 +79,20 @@ export default class BrandNavigationContent extends Component {
       this.openSubmenus.clear();
     });
 
-    const hasEligibleIcon = (settings.navigation_items || [])
-      .filter(
-        (item) =>
-          (item.surface || "bar") === "bar" &&
-          isVisibleToUser(item, this.currentUser) &&
-          isVisibleOnDevice(item, this.capabilities.isMobileDevice)
-      )
-      .flatMap((item) => [
-        item,
-        ...(item.children || []).filter(
-          (child) =>
-            isVisibleToUser(child, this.currentUser) &&
-            isVisibleOnDevice(child, this.capabilities.isMobileDevice)
-        ),
-      ])
-      .some((item) => Boolean(item.icon));
+    const hasEligibleIcon = this.visibleItems
+      .flatMap((item) => [item, ...item.children])
+      .some((item) => Boolean(item.icon) && item.presentation !== "label_only");
 
     if (hasEligibleIcon) {
       this.unsubscribeFromPrimarySprite = primarySpriteWatcher.subscribe(() => {
-        scheduleOnce("afterRender", this, () => {
-          if (!this.destroyed) {
-            this.iconRevision++;
-          }
-        });
+        scheduleOnce("afterRender", this, this.refreshIconRevision);
       });
+    }
+  }
+
+  refreshIconRevision() {
+    if (!this.destroyed) {
+      this.iconRevision++;
     }
   }
 
@@ -189,6 +182,11 @@ export default class BrandNavigationContent extends Component {
     return { url: settings.brand_logo_dark || settings.brand_logo || "" };
   }
 
+  iconStyle(item) {
+    const style = iconColorStyle(item);
+    return style ? htmlSafe(style) : undefined;
+  }
+
   linkRel(target) {
     return linkRel(target);
   }
@@ -237,12 +235,16 @@ export default class BrandNavigationContent extends Component {
                       <a
                         class="brand-navigation__parent-link"
                         href={{item.url}}
+                        style={{this.iconStyle item}}
                         target={{item.target}}
                         rel={{this.linkRel item.target}}
                         aria-label={{item.label}}
                         title={{item.title}}
                       >
-                        {{#if item.showIcon}}{{dIcon item.icon}}{{/if}}
+                        {{#if item.showIcon}}{{dIcon
+                            item.icon
+                            class="brand-navigation__item-icon"
+                          }}{{/if}}
                         {{#if item.showLabel}}<span>{{item.label}}</span>{{/if}}
                       </a>
                     {{/if}}
@@ -251,6 +253,8 @@ export default class BrandNavigationContent extends Component {
                       {{on "toggle" this.submenuToggled}}
                     >
                       <summary
+                        style={{this.iconStyle item}}
+                        tabindex="0"
                         class={{if item.url "brand-navigation__submenu-toggle"}}
                         aria-label={{if
                           item.url
@@ -263,7 +267,10 @@ export default class BrandNavigationContent extends Component {
                         title={{item.title}}
                       >
                         {{#unless item.url}}
-                          {{#if item.showIcon}}{{dIcon item.icon}}{{/if}}
+                          {{#if item.showIcon}}{{dIcon
+                              item.icon
+                              class="brand-navigation__item-icon"
+                            }}{{/if}}
                           {{#if item.showLabel}}<span
                             >{{item.label}}</span>{{/if}}
                         {{/unless}}
@@ -281,6 +288,7 @@ export default class BrandNavigationContent extends Component {
                             {{! template-lint-disable no-nested-interactive }}
                             <a
                               href={{child.url}}
+                              style={{this.iconStyle child}}
                               target={{child.target}}
                               rel={{this.linkRel child.target}}
                               aria-label={{child.label}}
@@ -291,7 +299,10 @@ export default class BrandNavigationContent extends Component {
                               title={{child.title}}
                               {{on "click" this.submenuLinkSelected}}
                             >
-                              {{#if child.showIcon}}{{dIcon child.icon}}{{/if}}
+                              {{#if child.showIcon}}{{dIcon
+                                  child.icon
+                                  class="brand-navigation__item-icon"
+                                }}{{/if}}
                               {{#if child.showLabel}}
                                 <span class="brand-navigation__child-content">
                                   <span
@@ -315,12 +326,16 @@ export default class BrandNavigationContent extends Component {
                 {{else if item.url}}
                   <a
                     href={{item.url}}
+                    style={{this.iconStyle item}}
                     target={{item.target}}
                     rel={{this.linkRel item.target}}
                     aria-label={{item.label}}
                     title={{item.title}}
                   >
-                    {{#if item.showIcon}}{{dIcon item.icon}}{{/if}}
+                    {{#if item.showIcon}}{{dIcon
+                        item.icon
+                        class="brand-navigation__item-icon"
+                      }}{{/if}}
                     {{#if item.showLabel}}<span>{{item.label}}</span>{{/if}}
                   </a>
                 {{/if}}

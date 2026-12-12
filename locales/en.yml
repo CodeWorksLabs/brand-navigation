@@ -3,6 +3,12 @@ en:
     open_menu: "Open the brand navigation menu"
     open_submenu: "Open %{label} submenu"
     navigation_label: "Brand navigation"
+    editor:
+      menu_item: "Menu item"
+      submenu_item: "Submenu item"
+      ordering_hint: "Use ↑ and ↓ to change the display order. Items in the same area (Surface) appear in the order listed."
+      move_up: "Move up"
+      move_down: "Move down"
     bundles:
       title: "Configuration bundles"
       description: "Export these settings or choose a validated Brand Navigation JSON bundle and import it without re-entering each navigation item. Bundles cannot attach or enable the component."
@@ -18,16 +24,49 @@ en:
       title: "Appearance"
       description: "Choose component colors or leave individual values inherited from the active Discourse color palette."
       custom: "Custom"
-      inherited: "Inherits %{variable}"
+      custom_for: "Use a custom color for %{setting}"
+      inherited: "Default color (no override)"
+      scope: "These colors change Brand Navigation only. Discourse header means the area with your forum logo and login/profile controls; navigation bar means Brand Navigation's separate bar."
       save: "Save colors"
       reset: "Inherit all"
       save_success: "Brand Navigation colors saved."
       save_error: "Saving colors failed. Reload the component settings before retrying."
-      bar_background: "Bar background"
-      bar_text: "Bar text"
-      hover_background: "Hover and highlight"
-      submenu_background: "Submenu background"
-      submenu_text: "Submenu text"
+      bar_background: "Navigation bar — background"
+      bar_text: "Navigation bar — text and icons"
+      hover_background: "Navigation menus — hover/highlight background"
+      submenu_background: "Dropdown menus — background"
+      submenu_text: "Dropdown menus — text and icons"
+      submenu_hover_text: "Dropdown menus — text and icons on hover/focus"
+      header_icon: "Discourse header — icons"
+      header_icon_hover: "Discourse header — icons on hover/focus"
+      header_text: "Discourse header — link text"
+      header_text_hover: "Discourse header — link text on hover/focus"
+      header_hover_background: "Discourse header — link and icon background on hover/focus"
+    icon_colors:
+      title: "Individual icon colors"
+      description: "Choose normal and hover/focus colors for each icon. Theme uses the component colors. Social brand color uses a recognized brand swatch, or falls back to Theme. Check contrast in both light and dark themes."
+      item: "Item %{position}: %{label}"
+      bar: "Navigation bar"
+      header: "Discourse header"
+      normal: "Normal"
+      hover: "Hover/focus"
+      theme: "Theme"
+      brand: "Social brand color"
+      custom: "Custom"
+      source: "Color source"
+      picker: "Color picker"
+      hex: "Hex color"
+      source_for: "%{label} — color source"
+      hex_for: "%{label} — hex color"
+      picker_for: "%{label} — color picker"
+      theme_fallback: "Uses component/theme colors."
+      empty: "Add an icon to a navigation item to choose its colors here."
+      save: "Save icon colors"
+      cancel: "Discard icon-color edits"
+      saved: "Icon colors saved. Refresh the forum to load the changes."
+      save_error: "Icon colors could not be saved. Reload before retrying."
+      navigation_changed: "Navigation changed while these color edits were open. Discard the edits and choose the colors again."
+      changed_while_saving: "Navigation changed during the save. Reload to reconcile the saved navigation before making another change."
   theme_metadata:
     description: "A brand header and submenu navigation theme component for Discourse."
     settings:
@@ -40,11 +79,21 @@ en:
       brand_presentation: "Show the logo, name, or both."
       brand_target: "Open the brand destination in the same or a new browsing context."
       mobile_mode: "Use a compact header menu, a full bar, or no brand navigation on mobile."
-      bar_background_color: "Optional six-digit hex override for the bar background. A leading # is optional. Leave blank to inherit --tertiary."
-      bar_text_color: "Optional six-digit hex override for bar text and icons. A leading # is optional. Leave blank to inherit --secondary."
-      hover_background_color: "Optional six-digit hex override for hover and active highlights. A leading # is optional. Leave blank to inherit --quaternary-low."
-      submenu_background_color: "Optional six-digit hex override for submenu backgrounds. A leading # is optional. Leave blank to inherit --secondary."
-      submenu_text_color: "Optional six-digit hex override for submenu text and icons. A leading # is optional. Leave blank to inherit --primary."
+      bar_background_color: "Navigation bar background. Enter a hex color here (e.g. #002147), or use the picker in Appearance. Leave blank for the theme color."
+      bar_text_color: "Navigation bar text and icons. Enter a hex color here (e.g. #002147), or use the picker in Appearance. Leave blank for the theme color."
+      hover_background_color: "Navigation menu background on hover, keyboard focus or active highlight. Enter a hex color here (e.g. #002147), or use the picker in Appearance. Leave blank for the theme color."
+      submenu_background_color: "Dropdown menu background. Enter a hex color here (e.g. #002147), or use the picker in Appearance. Leave blank for the theme color."
+      submenu_text_color: "Dropdown menu text and icons. Enter a hex color here (e.g. #002147), or use the picker in Appearance. Leave blank for the theme color."
+      submenu_hover_text_color: "Dropdown text and icons on hover or keyboard focus. Enter a hex color here (e.g. #FFFFFF), or use the picker in Appearance. Leave blank to use the normal dropdown text color."
+      header_icon_color: "Brand Navigation's icons in the Discourse header. Enter a hex color here (e.g. #002147), or use the picker in Appearance. Leave blank for the theme color."
+      header_icon_hover_color: "Brand Navigation's header icons on hover or keyboard focus. Enter a hex color here (e.g. #002147), or use the picker in Appearance. Leave blank for the theme's icon hover color."
+      header_text_color: "Brand Navigation's link text in the Discourse header. Enter a hex color here (e.g. #002147), or use the picker in Appearance. Leave blank for the theme's header text color."
+      header_text_hover_color: "Brand Navigation's header link text on hover or keyboard focus. Enter a hex color here (e.g. #002147), or use the picker in Appearance. Leave blank for the theme's header text color."
+      header_hover_background_color: "Background behind Brand Navigation's header links and icons on hover or keyboard focus. Enter a hex color here (e.g. #002147), or use the picker in Appearance. Leave blank for the default background."
+      header_icon_size_desktop: "Size of icons added by Brand Navigation to the main Discourse header (the area with your forum logo and login/profile controls), in desktop view. Enter 0 to keep the theme's default size, or a whole number from 1 to 48 for the size in pixels; for example, 20 means 20px. Does not resize link text, icons in the separate navigation bar, or Discourse's own controls. Mobile icon size is set separately."
+      header_icon_size_mobile: "Size of icons added by Brand Navigation to the main Discourse header, in Discourse's mobile view. Enter 0 to keep the theme's default size, or a whole number from 1 to 48 for the size in pixels; for example, 20 means 20px. This is independent of desktop icon size and does not resize link text, icons in the separate navigation bar, or Discourse's own controls. A narrow desktop window alone does not select the mobile setting."
+      header_text_size_desktop: "Size of link text added by Brand Navigation to the main Discourse header (the area with your forum logo and login/profile controls), in desktop view. Enter 0 to keep the theme's default size, or a whole number from 1 to 48 for the size in pixels; for example, 16 means 16px. Does not resize icons, text in the separate navigation bar, or Discourse's own controls. Mobile link-text size is set separately."
+      header_text_size_mobile: "Size of link text added by Brand Navigation to the main Discourse header, in Discourse's mobile view. Enter 0 to keep the theme's default size, or a whole number from 1 to 48 for the size in pixels; for example, 16 means 16px. This is independent of desktop link-text size and does not resize icons, text in the separate navigation bar, or Discourse's own controls. A narrow desktop window alone does not select the mobile setting."
       navigation_items:
         description: "Ordered top-level links and one-level submenus."
         schema:
@@ -64,20 +113,39 @@ en:
             icon:
               label: "Icon"
               description: "Optional Font Awesome 6 icon name."
+            icon_color_mode:
+              label: "Icon color source"
+              description: "Theme keeps component colors; Brand uses the social brand swatch when recognized; Custom uses your normal hex color."
+            icon_color:
+              label: "Custom icon color"
+              description: "Six hex digits, with or without #. Used only when Icon color source is Custom."
+            icon_hover_color_mode:
+              label: "Icon hover/focus color source"
+              description: "Choose Theme, Brand or Custom independently for hover and keyboard focus."
+            icon_hover_color:
+              label: "Custom icon hover/focus color"
+              description: "Six hex digits, with or without #. Used only when hover/focus color source is Custom."
             presentation:
               label: "Presentation"
-              description: "Show the icon and label, label only, or icon only."
+              description: "For bar items, show the icon and label, label only, or icon only."
             section:
               label: "Section"
-              description: "Keep this item beside the brand or align it to the far edge."
+              description: "For brand-bar items only, keep this item beside the brand or align it to the far edge. Use Site-header alignment for core-header links."
             surface:
               label: "Surface"
-              description: "Show this item in the Brand Navigation bar or as a direct icon link in the Discourse site header. Site-header items require a URL and icon and cannot contain children."
+              description: "Default: Brand Navigation bar (bar). A blank value also uses the bar. Choose site_header for Discourse's own header; a URL is required and submenu items are not allowed."
+            header_presentation:
+              label: "Site-header presentation"
+              description: "For site-header items, show icon only (the existing default), label only, or icon and label. Icon-only links require an icon; text links can omit it."
+            header_alignment:
+              label: "Site-header alignment"
+              description: "For site-header items, place the link beside the logo (left) or before the header controls (right, the default). Links and icons always precede Sign Up and Log In. Left and right follow the reading direction in RTL layouts."
             device_visibility:
               label: "Device visibility"
               description: "Show on both device classes, desktop/tablet only, or mobile phones only. Rotation does not change the device class. Existing blank values behave as both."
             target:
               label: "Target"
+              description: "Open this link in the same tab (_self) or a new tab (_blank). Save changes, then refresh the forum page to load the updated navigation."
             visibility:
               label: "Audience"
             children:
@@ -96,6 +164,18 @@ en:
                     description: "Optional secondary text displayed below the submenu label."
                   icon:
                     label: "Icon"
+                  icon_color_mode:
+                    label: "Icon color source"
+                    description: "Theme keeps component colors; Brand uses the social brand swatch when recognized; Custom uses your normal hex color."
+                  icon_color:
+                    label: "Custom icon color"
+                    description: "Six hex digits, with or without #. Used only when Icon color source is Custom."
+                  icon_hover_color_mode:
+                    label: "Icon hover/focus color source"
+                    description: "Choose Theme, Brand or Custom independently for hover and keyboard focus."
+                  icon_hover_color:
+                    label: "Custom icon hover/focus color"
+                    description: "Six hex digits, with or without #. Used only when hover/focus color source is Custom."
                   presentation:
                     label: "Presentation"
                   device_visibility:

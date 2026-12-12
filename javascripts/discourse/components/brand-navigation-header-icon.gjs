@@ -1,16 +1,21 @@
+/* global settings */
+
 import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
 import { registerDestructor } from "@ember/destroyable";
 import { scheduleOnce } from "@ember/runloop";
 import { service } from "@ember/service";
-import { tracked } from "@glimmer/tracking";
+import { htmlSafe } from "@ember/template";
 import dIcon from "discourse/helpers/d-icon";
 import EmbedMode from "discourse/lib/embed-mode";
 import {
+  headerLinkPresentation,
   linkRel,
   linkTarget,
   primarySpriteWatcher,
   shouldRenderHeaderIcon,
 } from "../lib/brand-navigation";
+import { iconColorStyle } from "../lib/icon-colors";
 
 export default class BrandNavigationHeaderIcon extends Component {
   @service capabilities;
@@ -42,12 +47,14 @@ export default class BrandNavigationHeaderIcon extends Component {
     }
 
     this.unsubscribeFromPrimarySprite = primarySpriteWatcher.subscribe(() => {
-      scheduleOnce("afterRender", this, () => {
-        if (!this.destroyed) {
-          this.iconRevision++;
-        }
-      });
+      scheduleOnce("afterRender", this, this.refreshIconRevision);
     });
+  }
+
+  refreshIconRevision() {
+    if (!this.destroyed) {
+      this.iconRevision++;
+    }
   }
 
   get shouldRender() {
@@ -67,9 +74,24 @@ export default class BrandNavigationHeaderIcon extends Component {
       iconExists: () => true,
     });
 
-    this.updatePrimarySpriteSubscription(isEligible);
+    this.updatePrimarySpriteSubscription(
+      isEligible &&
+        Boolean(item.icon) &&
+        item.header_presentation !== "label_only"
+    );
 
     return isEligible && shouldRenderHeaderIcon(context);
+  }
+
+  get presentation() {
+    this.iconRevision;
+    return headerLinkPresentation(this.args.item);
+  }
+
+  get linkClass() {
+    return this.presentation.showLabel
+      ? "btn icon btn-flat brand-navigation-header-link--with-text"
+      : "btn no-text icon btn-flat";
   }
 
   get rel() {
@@ -80,22 +102,35 @@ export default class BrandNavigationHeaderIcon extends Component {
     return linkTarget(this.args.item.target);
   }
 
+  get iconStyle() {
+    const style = iconColorStyle(this.args.item);
+    return style ? htmlSafe(style) : undefined;
+  }
+
   get title() {
     return this.args.item.title || this.args.item.label;
   }
 
   <template>
     {{#if this.shouldRender}}
-      <li class="brand-navigation-header-icon">
+      <li class="brand-navigation-header-icon brand-navigation-header-link">
         <a
-          class="btn no-text icon btn-flat"
+          class={{this.linkClass}}
+          style={{this.iconStyle}}
           href={{@item.url}}
           target={{this.target}}
           rel={{this.rel}}
           title={{this.title}}
           aria-label={{@item.label}}
         >
-          {{dIcon @item.icon}}
+          {{#if this.presentation.showIcon}}
+            {{dIcon @item.icon}}
+          {{/if}}
+          {{#if this.presentation.showLabel}}
+            <span
+              class="brand-navigation-header-link__label"
+            >{{@item.label}}</span>
+          {{/if}}
         </a>
       </li>
     {{/if}}

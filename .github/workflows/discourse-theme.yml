@@ -12,29 +12,29 @@ permissions:
 jobs:
   ci:
     if: ${{ !startsWith(github.base_ref, 'd-compat/') }}
-    uses: discourse/.github/.github/workflows/discourse-theme.yml@05b8c4ee75d2408ffd23a2fbfb948dd82037fc57 # v1
+    uses: discourse/.github/.github/workflows/discourse-theme.yml@08c8935f9f3925b04488fbfc87635d0bc6048985 # v1
 
-  ci-repeal-2026-7:
+  ci-2026-7-esr:
     if: ${{ !startsWith(github.base_ref, 'd-compat/') }}
-    uses: discourse/.github/.github/workflows/discourse-theme.yml@05b8c4ee75d2408ffd23a2fbfb948dd82037fc57 # v1
+    uses: discourse/.github/.github/workflows/discourse-theme.yml@08c8935f9f3925b04488fbfc87635d0bc6048985 # v1
     with:
-      core_ref: 988c31e00fb73713c81b93cd47f68af0fb4c6273
+      core_ref: 78d7551ae8add99c89768afbc8b351eb34219d14 # v2026.7.7
       skip_linting: true
 
-  ci-r744-2026-7:
+  ci-2026-11-release:
     if: ${{ !startsWith(github.base_ref, 'd-compat/') }}
-    uses: discourse/.github/.github/workflows/discourse-theme.yml@05b8c4ee75d2408ffd23a2fbfb948dd82037fc57 # v1
+    uses: discourse/.github/.github/workflows/discourse-theme.yml@08c8935f9f3925b04488fbfc87635d0bc6048985 # v1
     with:
-      core_ref: 2e46cff73b07ecddbcc5603eb3fbf41d563577f6
+      core_ref: d452f325649fb2daae49cdc103180b10a3bd0f14 # v2026.11.0
       skip_linting: true
 
-  ci-2026-8-release:
+  ci-2026-10-release:
     if: ${{ !startsWith(github.base_ref, 'd-compat/') }}
-    uses: discourse/.github/.github/workflows/discourse-theme.yml@05b8c4ee75d2408ffd23a2fbfb948dd82037fc57 # v1
+    uses: discourse/.github/.github/workflows/discourse-theme.yml@08c8935f9f3925b04488fbfc87635d0bc6048985 # v1
     with:
-      core_ref: badad7b0456a628e578bc48b9f8c1259422b5d58
+      core_ref: 4a0be3c2fd043ce0fe43330fb0139ab723ab2781 # v2026.10.3
       skip_linting: true
 
   ci-compatibility-branch:
     if: ${{ startsWith(github.base_ref, 'd-compat/') }}
-    uses: discourse/.github/.github/workflows/discourse-theme.yml@05b8c4ee75d2408ffd23a2fbfb948dd82037fc57 # v1
+    uses: discourse/.github/.github/workflows/discourse-theme.yml@08c8935f9f3925b04488fbfc87635d0bc6048985 # v1

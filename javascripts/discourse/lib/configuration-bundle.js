@@ -1,3 +1,5 @@
+import { ICON_COLOR_MODES, normalizeIconColor } from "./icon-colors.js";
+
 export const BUNDLE_FORMAT = "brand-navigation-settings";
 export const BUNDLE_VERSION = 1;
 export const MAX_BUNDLE_BYTES = 1_000_000;
@@ -31,6 +33,18 @@ const COLOR_SETTINGS = [
   "hover_background_color",
   "submenu_background_color",
   "submenu_text_color",
+  "submenu_hover_text_color",
+  "header_icon_color",
+  "header_icon_hover_color",
+  "header_text_color",
+  "header_text_hover_color",
+  "header_hover_background_color",
+];
+const SIZE_SETTINGS = [
+  "header_icon_size_desktop",
+  "header_icon_size_mobile",
+  "header_text_size_desktop",
+  "header_text_size_mobile",
 ];
 
 const TOP_LEVEL_KEYS = new Set(["format", "version", "metadata", "settings"]);
@@ -40,7 +54,13 @@ const NAVIGATION_ITEM_KEYS = new Set([
   "link_mode",
   "title",
   "icon",
+  "icon_color_mode",
+  "icon_color",
+  "icon_hover_color_mode",
+  "icon_hover_color",
   "presentation",
+  "header_presentation",
+  "header_alignment",
   "section",
   "surface",
   "device_visibility",
@@ -54,6 +74,10 @@ const NAVIGATION_CHILD_KEYS = new Set([
   "title",
   "description",
   "icon",
+  "icon_color_mode",
+  "icon_color",
+  "icon_hover_color_mode",
+  "icon_hover_color",
   "presentation",
   "device_visibility",
   "target",
@@ -69,6 +93,7 @@ export const PORTABLE_SETTINGS = [
   "brand_target",
   "mobile_mode",
   ...COLOR_SETTINGS,
+  ...SIZE_SETTINGS,
   "navigation_items",
   "custom_font_awesome_icons",
 ];
@@ -157,6 +182,7 @@ function validateSettings(settings, errors) {
   validateOptionalEnum(settings, "brand_target", TARGET_VALUES, errors);
   validateOptionalEnum(settings, "mobile_mode", MOBILE_MODE_VALUES, errors);
   COLOR_SETTINGS.forEach((key) => validateOptionalColor(settings, key, errors));
+  SIZE_SETTINGS.forEach((key) => validateOptionalSize(settings, key, errors));
 
   if ("navigation_items" in settings) {
     errors.push(...validateNavigationItems(settings.navigation_items));
@@ -211,6 +237,17 @@ function validateOptionalColor(value, key, errors) {
   }
 }
 
+function validateOptionalSize(value, key, errors) {
+  if (
+    key in value &&
+    (!Number.isInteger(value[key]) || value[key] < 0 || value[key] > 48)
+  ) {
+    errors.push(
+      `${key} must be an integer from 0 to 48 (0 inherits the theme).`
+    );
+  }
+}
+
 function validateNavigationItem(item, index, errors) {
   const path = `navigation_items[${index}]`;
 
@@ -224,6 +261,7 @@ function validateNavigationItem(item, index, errors) {
   validateOptionalString(item, "title", 200, errors, path);
   validateOptionalString(item, "description", 300, errors, path);
   validateOptionalString(item, "icon", 100, errors, path);
+  validateIconColors(item, path, errors);
   validateOptionalUrl(item, "url", errors, path);
   validateOptionalEnum(item, "link_mode", LINK_MODE_VALUES, errors, path);
   validateOptionalEnum(
@@ -234,6 +272,14 @@ function validateNavigationItem(item, index, errors) {
     path
   );
   validateOptionalEnum(item, "section", SECTION_VALUES, errors, path);
+  validateOptionalEnum(item, "header_alignment", SECTION_VALUES, errors, path);
+  validateOptionalEnum(
+    item,
+    "header_presentation",
+    ITEM_PRESENTATION_VALUES,
+    errors,
+    path
+  );
   validateOptionalEnum(item, "surface", SURFACE_VALUES, errors, path);
   validateOptionalEnum(
     item,
@@ -265,8 +311,16 @@ function validateNavigationItem(item, index, errors) {
   const linkMode =
     item.link_mode || (isNonEmptyString(item.url) ? "link" : "group");
   if (surface === "site_header") {
-    if (!isNonEmptyString(item.url) || !isNonEmptyString(item.icon)) {
-      errors.push(`${path} with site_header surface requires a URL and icon.`);
+    if (!isNonEmptyString(item.url)) {
+      errors.push(`${path} with site_header surface requires a URL.`);
+    }
+    if (
+      (item.header_presentation || "icon_only") === "icon_only" &&
+      !isNonEmptyString(item.icon)
+    ) {
+      errors.push(
+        `${path} with icon_only site_header presentation requires an icon.`
+      );
     }
 
     if ((children || []).length) {
@@ -298,6 +352,7 @@ function validateNavigationChild(child, path, errors) {
   validateOptionalString(child, "title", 200, errors, path);
   validateOptionalString(child, "description", 300, errors, path);
   validateOptionalString(child, "icon", 100, errors, path);
+  validateIconColors(child, path, errors);
   validateOptionalEnum(
     child,
     "presentation",
@@ -314,6 +369,32 @@ function validateNavigationChild(child, path, errors) {
   );
   validateOptionalEnum(child, "target", TARGET_VALUES, errors, path);
   validateOptionalEnum(child, "visibility", VISIBILITY_VALUES, errors, path);
+}
+
+function validateIconColors(item, path, errors) {
+  for (const prefix of ["icon_color", "icon_hover_color"]) {
+    validateOptionalEnum(
+      item,
+      `${prefix}_mode`,
+      ICON_COLOR_MODES,
+      errors,
+      path
+    );
+    const value = item[prefix];
+    if (
+      value !== undefined &&
+      (typeof value !== "string" ||
+        value.length > 7 ||
+        (value !== "" && !normalizeIconColor(value)))
+    ) {
+      errors.push(`${path}.${prefix} must be blank or a six-digit hex color.`);
+    }
+    if (item[`${prefix}_mode`] === "custom" && !normalizeIconColor(value)) {
+      errors.push(
+        `${path}.${prefix} requires a six-digit hex color in Custom mode.`
+      );
+    }
+  }
 }
 
 function validateUnknownKeys(
@@ -447,7 +528,13 @@ function encodedBytes(value) {
 
 export function themeSettingValue(name, value) {
   if (name === "navigation_items" && Array.isArray(value)) {
-    return JSON.stringify(value);
+    const serialized = JSON.stringify(value);
+    if (encodedBytes(serialized) > MAX_THEME_OBJECT_SETTING_BYTES) {
+      throw new Error(
+        `navigation_items cannot exceed ${MAX_THEME_OBJECT_SETTING_BYTES.toLocaleString()} serialized bytes.`
+      );
+    }
+    return serialized;
   }
 
   if (name === "custom_font_awesome_icons" && Array.isArray(value)) {

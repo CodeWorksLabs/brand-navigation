@@ -1,26 +1,31 @@
+/* global themePrefix */
+
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { on } from "@ember/modifier";
-import { action } from "@ember/object";
+import { action, get } from "@ember/object";
+import { addObserver, removeObserver } from "@ember/object/observers";
+import didInsert from "@ember/render-modifiers/modifiers/did-insert";
+import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { ajax } from "discourse/lib/ajax";
 import { not, or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
-import {
-  createBundle,
-  MAX_BUNDLE_BYTES,
-  PORTABLE_SETTINGS,
-  readBundleFile,
-  serializeBundle,
-  validateBundle,
-} from "../../lib/configuration-bundle";
+import BrandNavigationIconColors from "../../components/brand-navigation-icon-colors";
 import {
   isBrandNavigationTheme,
   persistThemeSettings,
   prepareThemeSettingsImport,
   snapshotPlainData,
 } from "../../lib/brand-navigation-admin";
+import {
+  createBundle,
+  MAX_BUNDLE_BYTES,
+  readBundleFile,
+  serializeBundle,
+  validateBundle,
+} from "../../lib/configuration-bundle";
 
 const APPEARANCE_COLORS = [
   {
@@ -52,6 +57,43 @@ const APPEARANCE_COLORS = [
     label: "submenu_text",
     variable: "--primary",
     fallback: "#222222",
+  },
+  {
+    setting: "submenu_hover_text_color",
+    label: "submenu_hover_text",
+    variable: "--primary",
+    inheritsFrom: "submenu_text_color",
+    fallback: "#222222",
+  },
+  {
+    setting: "header_icon_color",
+    label: "header_icon",
+    variable: "--d-header-icon-color",
+    fallback: "#919191",
+  },
+  {
+    setting: "header_icon_hover_color",
+    label: "header_icon_hover",
+    variable: "--d-header-icon-color--hover",
+    fallback: "#222222",
+  },
+  {
+    setting: "header_text_color",
+    label: "header_text",
+    variable: "--header_primary",
+    fallback: "#222222",
+  },
+  {
+    setting: "header_text_hover_color",
+    label: "header_text_hover",
+    variable: "--header_primary",
+    fallback: "#222222",
+  },
+  {
+    setting: "header_hover_background_color",
+    label: "header_hover_background",
+    variable: "--primary-low",
+    fallback: "#e9e9e9",
   },
 ];
 
@@ -97,25 +139,80 @@ export default class BrandNavigationBundles extends Component {
   @tracked saving = false;
   @tracked success;
   @tracked appearanceValues = {};
+  @tracked nativeColorSettings = [];
+  @tracked observedTheme;
 
   bundleSelection = 0;
 
-  constructor() {
-    super(...arguments);
-    this.appearanceValues = Object.fromEntries(
-      APPEARANCE_COLORS.map(({ setting }) => [
-        setting,
-        normalizedHexColor(
-          this.theme.settings.find((candidate) => candidate.setting === setting)
-            ?.value
-        ) || "",
-      ])
-    );
-  }
-
   willDestroy() {
     this.bundleSelection++;
+    this.stopObservingNativeColors();
     super.willDestroy();
+  }
+
+  stopObservingNativeColors() {
+    for (const setting of this.nativeColorSettings) {
+      removeObserver(setting, "value", this, this.nativeColorChanged);
+    }
+  }
+
+  @action
+  observeNativeColors() {
+    const settings = this.theme.settings.filter((setting) =>
+      APPEARANCE_COLORS.some((color) => color.setting === setting.setting)
+    );
+    if (
+      this.observedTheme === this.theme &&
+      settings.length === this.nativeColorSettings.length &&
+      settings.every(
+        (setting, index) => setting === this.nativeColorSettings[index]
+      )
+    ) {
+      return;
+    }
+
+    this.stopObservingNativeColors();
+    this.observedTheme = this.theme;
+    this.nativeColorSettings = settings;
+    for (const setting of settings) {
+      // Native ThemeSettings remains Ember-observable; cleanup is paired in
+      // stopObservingNativeColors rather than retaining a global observer.
+      // eslint-disable-next-line ember/no-observers
+      addObserver(setting, "value", this, this.nativeColorChanged);
+    }
+  }
+
+  @action
+  nativeColorChanged() {
+    // Native theme settings use Ember's observable value, not @tracked. Bridge
+    // its save notifications into this panel's tracked rendering dependencies.
+    this.nativeColorSettings = [...this.nativeColorSettings];
+  }
+
+  get appearanceSettings() {
+    return this.observedTheme === this.theme
+      ? this.nativeColorSettings
+      : this.theme.settings;
+  }
+
+  get currentAppearanceValues() {
+    // Only locally edited colors are drafts. Untouched colors follow native
+    // setting saves instead of retaining a snapshot from component creation.
+    return Object.fromEntries(
+      this.appearanceColorDefinitions.map(({ setting }) => [
+        setting,
+        Object.hasOwn(this.appearanceValues, setting)
+          ? this.appearanceValues[setting]
+          : normalizedHexColor(
+              get(
+                this.appearanceSettings.find(
+                  (candidate) => candidate.setting === setting
+                ),
+                "value"
+              )
+            ) || "",
+      ])
+    );
   }
 
   get theme() {
@@ -135,28 +232,47 @@ export default class BrandNavigationBundles extends Component {
     );
   }
 
+  get appearanceColorDefinitions() {
+    const settingNames = new Set(
+      this.theme.settings.map((setting) => setting.setting)
+    );
+    return APPEARANCE_COLORS.filter((color) => settingNames.has(color.setting));
+  }
+
   get appearanceColors() {
-    return APPEARANCE_COLORS.map((color) => ({
+    const values = this.currentAppearanceValues;
+    return this.appearanceColorDefinitions.map((color) => ({
       ...color,
-      enabled: Boolean(this.appearanceValues[color.setting]),
+      enabled: Boolean(values[color.setting]),
       value:
-        normalizedHexColor(this.appearanceValues[color.setting]) ||
-        this.inheritedColor(color),
+        normalizedHexColor(values[color.setting]) || this.inheritedColor(color),
     }));
   }
 
   get appearanceDirty() {
-    return APPEARANCE_COLORS.some(({ setting }) => {
+    const values = this.currentAppearanceValues;
+    return this.appearanceColorDefinitions.some(({ setting }) => {
       const persisted =
         normalizedHexColor(
-          this.theme.settings.find((candidate) => candidate.setting === setting)
-            ?.value
+          get(
+            this.appearanceSettings.find(
+              (candidate) => candidate.setting === setting
+            ),
+            "value"
+          )
         ) || "";
-      return persisted !== this.appearanceValues[setting];
+      return persisted !== values[setting];
     });
   }
 
   inheritedColor(color) {
+    const configuredParent = normalizedHexColor(
+      this.currentAppearanceValues[color.inheritsFrom]
+    );
+    if (configuredParent) {
+      return configuredParent;
+    }
+
     const siteColor = getComputedStyle(document.documentElement)
       .getPropertyValue(color.variable)
       .trim();
@@ -171,7 +287,25 @@ export default class BrandNavigationBundles extends Component {
   }
 
   persistSettings(settings) {
-    return persistThemeSettings(this.theme.id, settings, ajax);
+    const theme = this.theme;
+    return persistThemeSettings(theme.id, settings, async (url, options) => {
+      const response = await ajax(url, options);
+      const savedSettings = response?.theme?.settings ?? response?.settings;
+
+      if (Array.isArray(savedSettings)) {
+        // A native save can leave the page's accepted values stale. Reconcile
+        // saved colors from the response, not from the pre-save page snapshot.
+        for (const { setting, value } of savedSettings) {
+          if (APPEARANCE_COLORS.some((color) => color.setting === setting)) {
+            theme.settings
+              .find((candidate) => candidate.setting === setting)
+              ?.set("value", value);
+          }
+        }
+      }
+
+      return response;
+    });
   }
 
   readBundle(file) {
@@ -260,7 +394,7 @@ export default class BrandNavigationBundles extends Component {
   @action
   toggleAppearanceColor(event) {
     const { setting } = event.target.dataset;
-    const color = APPEARANCE_COLORS.find(
+    const color = this.appearanceColorDefinitions.find(
       (candidate) => candidate.setting === setting
     );
     this.appearanceValues = {
@@ -271,12 +405,30 @@ export default class BrandNavigationBundles extends Component {
   }
 
   @action
+  setIconColorSaving(value) {
+    if (!this.isDestroying && !this.isDestroyed) {
+      this.saving = value;
+    }
+  }
+
+  @action
   async saveAppearance() {
     if (!this.appearanceDirty || this.saving) {
       return;
     }
 
-    const submittedAppearance = snapshotPlainData(this.appearanceValues);
+    // Submit only explicit edits. Untouched values may be stale after a native
+    // save and must never be sent back merely because another color changed.
+    // Inherit all intentionally puts every defined color in appearanceValues.
+    const submittedAppearance = snapshotPlainData(
+      Object.fromEntries(
+        this.appearanceColorDefinitions
+          .filter(({ setting }) =>
+            Object.hasOwn(this.appearanceValues, setting)
+          )
+          .map(({ setting }) => [setting, this.appearanceValues[setting]])
+      )
+    );
 
     this.saving = true;
     this.errors = [];
@@ -291,7 +443,7 @@ export default class BrandNavigationBundles extends Component {
           ?.set("value", value);
       }
 
-      this.appearanceValues = submittedAppearance;
+      this.appearanceValues = {};
 
       this.success = i18n(
         themePrefix("brand_navigation.appearance.save_success")
@@ -313,8 +465,13 @@ export default class BrandNavigationBundles extends Component {
   @action
   async resetAppearance() {
     this.appearanceValues = Object.fromEntries(
-      APPEARANCE_COLORS.map(({ setting }) => [setting, ""])
+      this.appearanceColorDefinitions.map(({ setting }) => [setting, ""])
     );
+    if (!this.appearanceDirty) {
+      // A no-op reset must not mask subsequent saves in the native editor.
+      this.appearanceValues = {};
+      return;
+    }
     await this.saveAppearance();
   }
 
@@ -343,17 +500,14 @@ export default class BrandNavigationBundles extends Component {
           .find((setting) => setting.setting === name)
           .set(
             "value",
-            name === "navigation_items" ? submittedBundle.settings[name] : value
+            name === "navigation_items" ? JSON.parse(value) : value
           );
       }
 
       this.appearanceValues = Object.fromEntries(
-        APPEARANCE_COLORS.map(({ setting }) => [
-          setting,
-          setting in submittedSettings
-            ? normalizedHexColor(submittedSettings[setting]) || ""
-            : this.appearanceValues[setting],
-        ])
+        Object.entries(this.appearanceValues).filter(
+          ([setting]) => !Object.hasOwn(submittedSettings, setting)
+        )
       );
 
       this.success = i18n(
@@ -405,16 +559,24 @@ export default class BrandNavigationBundles extends Component {
 
   <template>
     {{#if this.isBrandNavigation}}
-      <section class="brand-navigation-admin-panel control-unit">
+      <section
+        id="brand-navigation-appearance"
+        class="brand-navigation-admin-panel control-unit"
+        {{didInsert this.observeNativeColors}}
+        {{didUpdate this.observeNativeColors this.theme this.theme.settings}}
+      >
         <div class="mini-title">
           {{i18n (themePrefix "brand_navigation.appearance.title")}}
         </div>
         <p class="description">
           {{i18n (themePrefix "brand_navigation.appearance.description")}}
         </p>
+        <p class="description brand-navigation-admin-panel__scope">
+          {{i18n (themePrefix "brand_navigation.appearance.scope")}}
+        </p>
 
         <div class="brand-navigation-admin-panel__color-grid">
-          {{#each this.appearanceColors as |color|}}
+          {{#each this.appearanceColors key="setting" as |color|}}
             <div class="brand-navigation-admin-panel__color">
               <input
                 type="color"
@@ -442,6 +604,14 @@ export default class BrandNavigationBundles extends Component {
                     checked={{color.enabled}}
                     disabled={{this.saving}}
                     data-setting={{color.setting}}
+                    aria-label={{i18n
+                      (themePrefix "brand_navigation.appearance.custom_for")
+                      setting=(i18n
+                        (themePrefix
+                          (concat "brand_navigation.appearance." color.label)
+                        )
+                      )
+                    }}
                     {{on "change" this.toggleAppearanceColor}}
                   />
                   {{i18n (themePrefix "brand_navigation.appearance.custom")}}
@@ -480,6 +650,11 @@ export default class BrandNavigationBundles extends Component {
             class="btn-default"
           />
         </div>
+        <BrandNavigationIconColors
+          @theme={{this.theme}}
+          @disabled={{this.saving}}
+          @onSavingChange={{this.setIconColorSaving}}
+        />
       </section>
 
       <section class="brand-navigation-bundles control-unit">

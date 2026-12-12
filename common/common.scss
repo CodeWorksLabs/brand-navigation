@@ -8,12 +8,36 @@
   @return string.unquote("##{$value}");
 }
 
+@mixin brand-navigation-header-sizes($icon-size, $text-size) {
+  // Discourse exposes even integer settings as unquoted Sass strings.
+  // The native setting and bundle validator bound these values to 0–48.
+  @if "#{$icon-size}" != "0" {
+    .d-header .brand-navigation-header-link > a.icon > .d-icon {
+      width: 1em;
+      height: 1em;
+      font-size: #{$icon-size}px;
+    }
+  }
+
+  @if "#{$text-size}" != "0" {
+    .d-header
+      .brand-navigation-header-link
+      > a.brand-navigation-header-link--with-text
+      > .brand-navigation-header-link__label {
+      font-size: #{$text-size}px;
+    }
+  }
+}
+
 .brand-navigation {
   --brand-navigation-background: var(--tertiary);
   --brand-navigation-foreground: var(--secondary);
   --brand-navigation-hover: var(--quaternary-low);
   --brand-navigation-menu-background: var(--secondary);
   --brand-navigation-menu-foreground: var(--primary);
+  --brand-navigation-menu-hover-foreground: var(
+    --brand-navigation-menu-foreground
+  );
 
   @if $bar-background-color != "" {
     --brand-navigation-background: #{brand-navigation-color(
@@ -40,6 +64,12 @@
   @if $submenu-text-color != "" {
     --brand-navigation-menu-foreground: #{brand-navigation-color(
         $submenu-text-color
+      )};
+  }
+
+  @if $submenu-hover-text-color != "" {
+    --brand-navigation-menu-hover-foreground: #{brand-navigation-color(
+        $submenu-hover-text-color
       )};
   }
   width: 100%;
@@ -202,7 +232,7 @@
 
         &:hover,
         &:focus-visible {
-          color: inherit;
+          color: var(--brand-navigation-menu-hover-foreground);
           background: var(--brand-navigation-hover);
           outline-offset: -2px;
         }
@@ -393,18 +423,23 @@
 
   &__color-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
-    gap: 0.75em;
-    margin-block: 0.75em;
+    grid-template-columns: minmax(0, 1fr);
+    margin-block: 1em;
+    border: 1px solid var(--primary-low);
+    border-radius: var(--d-border-radius);
+    overflow: hidden;
   }
 
   &__color {
-    display: flex;
-    gap: 0.75em;
+    display: grid;
+    grid-template-columns: 3em minmax(0, 1fr);
+    gap: 1em;
     align-items: center;
-    padding: 0.75em;
-    border: 1px solid var(--primary-low);
-    border-radius: var(--d-border-radius);
+    padding: 0.85em 1em;
+
+    + .brand-navigation-admin-panel__color {
+      border-block-start: 1px solid var(--primary-low);
+    }
 
     input[type="color"] {
       flex: 0 0 auto;
@@ -422,16 +457,36 @@
 
   &__color-copy {
     display: grid;
-    gap: 0.2em;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25em 1em;
+    min-inline-size: 0;
+    align-items: center;
+
+    label {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      display: inline-flex;
+      gap: 0.4em;
+      align-items: center;
+      margin: 0;
+      white-space: nowrap;
+
+      input[type="checkbox"] {
+        margin: 0;
+      }
+    }
   }
 
   &__color-name {
+    grid-column: 1;
     font-weight: 600;
   }
 
   &__inherit {
+    grid-column: 1;
     color: var(--primary-medium);
     font-size: var(--font-down-1);
+    overflow-wrap: anywhere;
   }
 
   &__appearance-controls {
@@ -439,6 +494,23 @@
     flex-wrap: wrap;
     gap: 0.5em;
     align-items: center;
+  }
+
+  @media (width < 30rem) {
+    &__color {
+      gap: 0.75em;
+      padding-inline: 0.75em;
+    }
+
+    &__color-copy {
+      grid-template-columns: minmax(0, 1fr);
+
+      label {
+        grid-column: 1;
+        grid-row: 3;
+        margin-block-start: 0.25em;
+      }
+    }
   }
 }
 
@@ -485,7 +557,371 @@
   }
 }
 
+.d-header .home-logo-wrapper-outlet:has(#brand-navigation-menu) {
+  display: flex;
+  align-items: center;
+}
+
+.d-header:has(#brand-navigation-menu):has(
+    .brand-navigation-header-link--with-text
+  )
+  .home-logo-wrapper-outlet:has(#brand-navigation-menu) {
+  flex: 1 0 min-content;
+  min-width: min-content;
+}
+
+.d-header:has(#brand-navigation-menu)
+  .panel:has(.brand-navigation-header-link--with-text) {
+  flex-shrink: 1;
+  min-width: 0;
+
+  .d-header-icons {
+    min-width: 0;
+  }
+}
+
 .brand-navigation-menu {
   display: flex;
   align-items: center;
+}
+
+// Scope overrides to this component, whether hosted in the native icon list
+// or either of the component's aligned lists. Native controls remain untouched.
+// Theme variables stay live when an override is blank.
+.d-header .brand-navigation-header-link {
+  --brand-navigation-header-text-color: var(--header_primary);
+  --brand-navigation-header-text-hover-color: var(--header_primary);
+  --brand-navigation-header-hover-background: var(--primary-low);
+  --brand-navigation-header-icon-color: var(
+    --d-header-icon-color,
+    var(--header_primary-low-mid)
+  );
+  --brand-navigation-header-icon-hover-color: var(
+    --d-header-icon-color--hover,
+    var(--header_primary)
+  );
+
+  @if $header-icon-color != "" {
+    --brand-navigation-header-icon-color: #{brand-navigation-color(
+        $header-icon-color
+      )};
+  }
+
+  @if $header-icon-hover-color != "" {
+    --brand-navigation-header-icon-hover-color: #{brand-navigation-color(
+        $header-icon-hover-color
+      )};
+  }
+
+  @if $header-text-color != "" {
+    --brand-navigation-header-text-color: #{brand-navigation-color(
+        $header-text-color
+      )};
+  }
+
+  @if $header-text-hover-color != "" {
+    --brand-navigation-header-text-hover-color: #{brand-navigation-color(
+        $header-text-hover-color
+      )};
+  }
+
+  @if $header-hover-background-color != "" {
+    --brand-navigation-header-hover-background: #{brand-navigation-color(
+        $header-hover-background-color
+      )};
+
+    > a.icon:hover,
+    > a.icon:focus-visible {
+      background: var(--brand-navigation-header-hover-background);
+    }
+  }
+
+  > a.icon > .d-icon {
+    color: var(--brand-navigation-header-icon-color);
+  }
+
+  > a.icon:hover > .d-icon,
+  > a.icon:focus-visible > .d-icon {
+    color: var(--brand-navigation-header-icon-hover-color);
+  }
+}
+
+:is(.d-header-icons, .brand-navigation-header-links)
+  .brand-navigation-header-link {
+  flex: 0 1 auto;
+  min-width: 0;
+
+  .brand-navigation-header-link--with-text {
+    box-sizing: border-box;
+    gap: 0.4em;
+    width: auto;
+    max-width: min(14rem, 30vw);
+    padding-inline: 0.5em;
+    color: var(--brand-navigation-header-text-color);
+
+    &:visited {
+      color: var(--brand-navigation-header-text-color);
+    }
+
+    &:hover,
+    &:focus-visible {
+      color: var(--brand-navigation-header-text-hover-color);
+      background: var(--brand-navigation-header-hover-background);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--tertiary);
+      outline-offset: -2px;
+    }
+
+    .d-icon {
+      flex: 0 0 auto;
+      width: 1em;
+      font-size: var(--font-0);
+    }
+  }
+
+  &__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.brand-navigation-header-links {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: min(28rem, 30vw);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+
+  .brand-navigation-header-link {
+    display: flex;
+    min-inline-size: 0;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    padding: 0.5em;
+    color: var(--header_primary);
+  }
+}
+
+.d-header
+  .before-header-panel-outlet:has(.brand-navigation-header-links--right a) {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-inline-start: auto;
+}
+
+.d-header:has(.brand-navigation-header-links--right a) .panel {
+  margin-left: 0;
+  margin-inline-start: 0;
+}
+
+.d-header
+  .home-logo-wrapper-outlet:has(.brand-navigation-header-links--left a) {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  gap: 0.5em;
+  min-width: 0;
+
+  .title {
+    flex: 0 1 auto;
+    min-width: var(--d-logo-height, 2.4em);
+  }
+}
+
+// A mixed compact header cannot always fit meaningful logo/menu/link targets
+// beside Core's non-shrinking authentication panel. Keep the logo-adjacent
+// group together, with the right links before native controls on a second row.
+// At Core's compact breakpoint, the native minimized topic title shares that
+// second row too, rather than being clipped between both owned link groups.
+@media (width < 40rem) {
+  .d-header:has(#brand-navigation-menu):has(
+      .brand-navigation-header-links--left a
+    ):has(.brand-navigation-header-links--right a) {
+    height: auto;
+
+    > .wrap {
+      height: auto;
+
+      .contents {
+        flex-wrap: wrap;
+        height: auto;
+      }
+    }
+
+    .home-logo-wrapper-outlet:has(#brand-navigation-menu) {
+      flex: 1 0 100%;
+      min-width: 0;
+    }
+
+    .before-header-panel-outlet:has(.brand-navigation-header-links--right a) {
+      min-inline-size: min-content;
+    }
+  }
+}
+
+// Discourse selects its mobile view by device class, not viewport width.
+// A zero value emits no override, independently on each device class.
+html:not(.mobile-view) {
+  @include brand-navigation-header-sizes(
+    $header-icon-size-desktop,
+    $header-text-size-desktop
+  );
+}
+
+html.mobile-view {
+  @include brand-navigation-header-sizes(
+    $header-icon-size-mobile,
+    $header-text-size-mobile
+  );
+}
+
+.brand-navigation .brand-navigation__item-icon {
+  color: var(--brand-navigation-item-icon-color, inherit);
+}
+
+.brand-navigation
+  :is(a, summary):is(:hover, :focus-visible)
+  > .brand-navigation__item-icon {
+  color: var(--brand-navigation-item-icon-hover-color, inherit);
+}
+
+.d-header .brand-navigation-header-link > a.icon > .d-icon {
+  color: var(
+    --brand-navigation-item-icon-color,
+    var(--brand-navigation-header-icon-color)
+  );
+}
+
+.d-header
+  .brand-navigation-header-link
+  > a.icon:is(:hover, :focus-visible)
+  > .d-icon {
+  color: var(
+    --brand-navigation-item-icon-hover-color,
+    var(--brand-navigation-header-icon-hover-color)
+  );
+}
+
+.brand-navigation-icon-colors {
+  margin-block-start: 1.5rem;
+
+  &__item {
+    margin-block: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--primary-low);
+  }
+
+  &__state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.75rem;
+    margin-block: 0.75rem;
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-width: 0;
+      max-width: 100%;
+    }
+  }
+}
+
+.admin-customize-themes-show:has(.brand-navigation-admin-panel) {
+  .theme-setting {
+    input,
+    .select-kit {
+      box-sizing: border-box;
+      max-width: 100%;
+    }
+
+    &[data-setting$="_color"] input[type="text"] {
+      width: 12ch;
+    }
+
+    input[type="number"] {
+      width: 8ch;
+    }
+
+    &.enum .select-kit {
+      width: 28ch !important;
+      min-width: 0;
+    }
+
+    &[data-setting="brand_name"] input[type="text"] {
+      width: 40ch;
+    }
+
+    &[data-setting="brand_url"] input[type="text"] {
+      width: 60ch;
+    }
+
+    &[data-setting="custom_font_awesome_icons"] input[type="text"] {
+      flex: 0 1 32ch;
+      width: 32ch;
+    }
+  }
+}
+
+.schema-setting-editor:has(.brand-navigation-ordering-hint) {
+  .schema-setting-editor__fields {
+    min-width: 0;
+  }
+
+  .schema-field input,
+  .schema-field .select-kit {
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+
+  .schema-field[data-type="enum"] .select-kit {
+    width: 28ch;
+    min-width: 0;
+  }
+
+  .schema-field:is([data-name="label"], [data-name="title"])
+    input[type="text"] {
+    width: 42ch;
+  }
+
+  .schema-field[data-name="icon"] input[type="text"] {
+    width: 32ch;
+  }
+
+  .schema-field[data-name$="_color"] input[type="text"] {
+    width: 12ch;
+  }
+}
+
+.brand-navigation-icon-colors__state input[type="text"] {
+  box-sizing: border-box;
+  width: 12ch;
+  max-width: 100%;
+}
+
+.brand-navigation-icon-colors__state {
+  select {
+    box-sizing: border-box;
+    width: 26ch;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  input[type="color"] {
+    width: 3em;
+    height: 2.25em;
+    padding: 0.15em;
+  }
 }

@@ -75,6 +75,60 @@ submenu_text_color:
   default: ""
   max: 7
 
+submenu_hover_text_color:
+  type: string
+  default: ""
+  max: 7
+
+header_icon_color:
+  type: string
+  default: ""
+  max: 7
+
+header_icon_hover_color:
+  type: string
+  default: ""
+  max: 7
+
+header_text_color:
+  type: string
+  default: ""
+  max: 7
+
+header_text_hover_color:
+  type: string
+  default: ""
+  max: 7
+
+header_hover_background_color:
+  type: string
+  default: ""
+  max: 7
+
+header_icon_size_desktop:
+  type: integer
+  default: 0
+  min: 0
+  max: 48
+
+header_icon_size_mobile:
+  type: integer
+  default: 0
+  min: 0
+  max: 48
+
+header_text_size_desktop:
+  type: integer
+  default: 0
+  min: 0
+  max: 48
+
+header_text_size_mobile:
+  type: integer
+  default: 0
+  min: 0
+  max: 48
+
 navigation_items:
   type: objects
   default:
@@ -149,6 +203,28 @@ navigation_items:
         type: string
         validations:
           max_length: 100
+      icon_color_mode:
+        type: enum
+        default: brand
+        choices:
+          - theme
+          - brand
+          - custom
+      icon_color:
+        type: string
+        validations:
+          max_length: 7
+      icon_hover_color_mode:
+        type: enum
+        default: brand
+        choices:
+          - theme
+          - brand
+          - custom
+      icon_hover_color:
+        type: string
+        validations:
+          max_length: 7
       presentation:
         type: enum
         default: icon_and_label
@@ -168,6 +244,19 @@ navigation_items:
         choices:
           - bar
           - site_header
+      header_presentation:
+        type: enum
+        default: icon_only
+        choices:
+          - icon_only
+          - label_only
+          - icon_and_label
+      header_alignment:
+        type: enum
+        default: right
+        choices:
+          - left
+          - right
       device_visibility:
         type: enum
         default: both
@@ -219,6 +308,28 @@ navigation_items:
               type: string
               validations:
                 max_length: 100
+            icon_color_mode:
+              type: enum
+              default: brand
+              choices:
+                - theme
+                - brand
+                - custom
+            icon_color:
+              type: string
+              validations:
+                max_length: 7
+            icon_hover_color_mode:
+              type: enum
+              default: brand
+              choices:
+                - theme
+                - brand
+                - custom
+            icon_hover_color:
+              type: string
+              validations:
+                max_length: 7
             presentation:
               type: enum
               default: icon_and_label
