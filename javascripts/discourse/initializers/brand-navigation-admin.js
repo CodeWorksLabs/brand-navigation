@@ -12,6 +12,7 @@ import {
   snapshotPlainData,
 } from "../lib/brand-navigation-admin";
 import { validateNavigationItems } from "../lib/configuration-bundle";
+import { iconColorModeInputValue } from "../lib/icon-colors";
 
 export default {
   name: "brand-navigation-admin",
@@ -56,6 +57,16 @@ export default {
                 scheduleOnce("afterRender", this, this.showOrderingHelp);
               }
               return fields;
+            }
+
+            @action
+            inputFieldChanged(field, value) {
+              return super.inputFieldChanged(
+                field,
+                isBrandNavigationObjectsEditor(this.args)
+                  ? iconColorModeInputValue(field.name, value)
+                  : value
+              );
             }
 
             @action
